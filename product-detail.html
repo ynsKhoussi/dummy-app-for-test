@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Detail — ShopDemo</title>
+  <link rel="stylesheet" href="shared/styles.css" />
+  <style>
+    .product-detail-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 20px;
+    }
+
+    /* Image Gallery */
+    .image-gallery {
+      position: sticky;
+      top: 100px;
+      align-self: start;
+    }
+    .gallery-main-wrapper {
+      position: relative;
+      overflow: hidden;
+      border-radius: 12px;
+      background: var(--surface);
+      aspect-ratio: 1;
+      cursor: crosshair;
+    }
+    .gallery-main {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.1s ease;
+      transform-origin: center center;
+    }
+    .gallery-main-wrapper:hover .gallery-main {
+      transform: scale(2);
+    }
+    .gallery-thumbs {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .gallery-thumb {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: all 0.2s;
+    }
+    .gallery-thumb:hover,
+    .gallery-thumb.active {
+      opacity: 1;
+      border-color: var(--primary);
+    }
+
+    /* Product Info */
+    .product-info { display: flex; flex-direction: column; gap: 16px; }
+    .product-brand { color: var(--text-muted); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+    .product-title { font-size: 28px; font-weight: 700; line-height: 1.3; margin: 0; }
+    .product-sku { font-size: 13px; color: var(--text-muted); }
+    .product-price-block { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .product-price { font-size: 28px; font-weight: 700; color: var(--primary); }
+    .product-original-price { font-size: 18px; color: var(--text-muted); text-decoration: line-through; }
+    .product-discount-badge {
+      background: var(--danger);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 20px;
+    }
+
+    /* Flash sale timer */
+    .flash-sale-timer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #fee2e2, #fef3c7);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #b91c1c;
+    }
+    .flash-sale-timer svg { flex-shrink: 0; }
+    .timer-digits { font-family: monospace; font-size: 16px; letter-spacing: 1px; }
+
+    /* Rating */
+    .product-rating { display: flex; align-items: center; gap: 8px; }
+    .review-count { color: var(--text-muted); font-size: 14px; }
+
+    /* Color swatches */
+    .color-swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+    .color-swatch {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+    .color-swatch:hover { transform: scale(1.1); }
+    .color-swatch.selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+    .color-swatch-label { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+    /* Size options */
+    .size-options { display: flex; gap: 8px; flex-wrap: wrap; }
+    .size-option {
+      min-width: 48px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 0 12px;
+      background: var(--bg);
+      transition: all 0.2s;
+    }
+    .size-option:hover:not(.disabled) { border-color: var(--primary); }
+    .size-option.selected { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .size-option.disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      text-decoration: line-through;
+      background: var(--surface);
+    }
+
+    /* Quantity selector */
+    .quantity-selector {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      width: fit-content;
+    }
+    .quantity-selector button {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      border: none;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+      transition: background 0.2s;
+    }
+    .quantity-selector button:hover:not(:disabled) { background: var(--border); }
+    .quantity-selector button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .quantity-selector input {
+      width: 50px;
+      height: 40px;
+      text-align: center;
+      border: none;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      font-size: 16px;
+      font-weight: 600;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .quantity-selector input::-webkit-inner-spin-button,
+    .quantity-selector input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    /* Action buttons */
+    .product-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn-add-to-cart {
+      flex: 1;
+      min-width: 200px;
+      padding: 14px 24px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    .btn-add-to-cart:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-add-to-cart.added { background: var(--success) !important; border-color: var(--success) !important; }
+    .btn-wishlist {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+    .btn-wishlist:hover { border-color: #ef4444; }
+    .btn-wishlist.wishlisted { background: #fef2f2; border-color: #ef4444; }
+    .btn-wishlist.wishlisted svg { fill: #ef4444; stroke: #ef4444; }
+
+    /* Stock status */
+    .stock-status { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .stock-in { color: var(--success); }
+    .stock-low { color: var(--warning); }
+    .stock-out { color: var(--danger); }
+
+    /* Tabs */
+    .product-tabs-section {
+      max-width: 1200px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+    .tabs {
+      display: flex;
+      border-bottom: 2px solid var(--border);
+      gap: 0;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      padding: 12px 24px;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.2s;
+      white-space: nowrap;
+      margin-bottom: -2px;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .tab-content { display: none; padding: 24px 0; }
+    .tab-content.active { display: block; }
+
+    /* Specs table */
+    .specs-table { width: 100%; border-collapse: collapse; }
+    .specs-table tr:nth-child(even) { background: var(--surface); }
+    .specs-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .specs-table td:first-child { font-weight: 600; width: 200px; color: var(--text-muted); }
+
+    /* Reviews */
+    .review-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .review-header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+    .review-author { font-weight: 700; }
+    .review-date { color: var(--text-muted); font-size: 13px; }
+    .review-verified {
+      background: #dcfce7;
+      color: #166534;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+    .review-title { font-weight: 700; font-size: 16px; margin: 8px 0 4px; }
+    .review-text { color: var(--text-muted); line-height: 1.6; }
+    .review-helpful { margin-top: 10px; font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+
+    /* Review form */
+    .review-form {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-top: 24px;
+      background: var(--surface);
+    }
+    .review-form h3 { margin: 0 0 16px; }
+    .star-input { display: flex; gap: 4px; margin-bottom: 12px; }
+    .star-input svg { cursor: pointer; transition: all 0.2s; }
+    .star-input svg:hover { transform: scale(1.2); }
+    .review-form input,
+    .review-form textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 12px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+    }
+    .review-form textarea { resize: vertical; min-height: 100px; }
+
+    /* Related products */
+    .related-section {
+      max-width: 1200px;
+      margin: 40px auto;
+      padding: 0 20px 60px;
+    }
+    .related-section h2 { font-size: 22px; margin-bottom: 20px; }
+    .related-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .related-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+      text-decoration: none;
+      color: var(--text);
+      display: block;
+    }
+    .related-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+    .related-card img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+    .related-card-body { padding: 14px; }
+    .related-card-body h4 { margin: 0 0 4px; font-size: 15px; }
+    .related-card-body .price { font-weight: 700; color: var(--primary); }
+
+    /* Shipping tab */
+    .shipping-info { line-height: 1.8; }
+    .shipping-info h4 { margin: 16px 0 8px; }
+    .shipping-info ul { padding-left: 20px; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .product-detail-layout { grid-template-columns: 1fr; gap: 24px; }
+      .image-gallery { position: static; }
+      .related-grid { grid-template-columns: 1fr; }
+      .product-title { font-size: 22px; }
+      .product-price { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <main id="product-detail-main" data-testid="product-detail-page">
+    <!-- Content rendered by JS -->
+  </main>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="shared/config.js"></script>
+  <script src="shared/data.js"></script>
+  <script src="shared/auth.js"></script>
+  <script src="shared/cart.js"></script>
+  <script src="shared/utils.js"></script>
+
+  <script>
+    (function() {
+      // Parse product ID from URL
+      const params = new URLSearchParams(window.location.search);
+      const productId = parseInt(params.get('id'), 10);
+      const product = PRODUCTS.find(p => p.id === productId);
+      const main = document.getElementById('product-detail-main');
+
+      if (!product) {
+        main.innerHTML = `
+          <div style="text-align:center;padding:80px 20px;">
+            <h1>Product Not Found</h1>
+            <p style="color:var(--text-muted);margin:12px 0 24px;">The product you're looking for doesn't exist.</p>
+            <a href="products.html" class="btn btn-primary" data-testid="back-to-products">Browse Products</a>
+          </div>`;
+        return;
+      }
+
+      // Track view
+      addToRecentlyViewed(product);
+
+      // Update page title
+      document.title = product.name + ' — ShopDemo';
+
+      // Determine stock status
+      const isOutOfStock = product.stock === 0 || CONFIG.PRODUCTS.OUT_OF_STOCK_ITEMS.includes(product.id);
+      const isLowStock = !isOutOfStock && product.stock > 0 && product.stock <= 5;
+      const hasDiscount = product.discount > 0;
+      const effectivePrice = product.price * CONFIG.PRODUCTS.PRICE_MULTIPLIER;
+      const effectiveOriginal = product.originalPrice * CONFIG.PRODUCTS.PRICE_MULTIPLIER;
+
+      // Get reviews for this product (use all REVIEWS — they're all product 1 in demo, reuse for any)
+      const productReviews = REVIEWS.slice(0, 5);
+
+      // Related products: 3 random others
+      const otherProducts = PRODUCTS.filter(p => p.id !== product.id);
+      const related = [];
+      const shuffled = [...otherProducts].sort(() => Math.random() - 0.5);
+      for (let i = 0; i < 3 && i < shuffled.length; i++) related.push(shuffled[i]);
+
+      // Build breadcrumbs
+      const breadcrumbsHtml = renderBreadcrumbs([
+        { label: 'Home', href: 'index.html' },
+        { label: 'Products', href: 'products.html' },
+        { label: product.name }
+      ]);
+
+      // Build color swatches
+      let colorSwatchesHtml = '';
+      if (product.colors && product.colors.length > 0) {
+        colorSwatchesHtml = `
+          <div data-testid="color-selector">
+            <label style="font-weight:600;font-size:14px;margin-bottom:6px;display:block;">
+              Color: <span id="selected-color-name" data-testid="selected-color-name">${product.colorNames ? product.colorNames[0] : ''}</span>
+            </label>
+            <div class="color-swatches">
+              ${product.colors.map((c, i) => `
+                <button class="color-swatch ${i === 0 ? 'selected' : ''}"
+                  data-testid="color-swatch-${i}"
+                  data-color="${c}"
+                  data-name="${product.colorNames ? product.colorNames[i] : ''}"
+                  style="background:${c};"
+                  aria-label="Select color ${product.colorNames ? product.colorNames[i] : c}"
+                  title="${product.colorNames ? product.colorNames[i] : c}"
+                  onclick="selectColor(this, ${i})"></button>
+              `).join('')}
+            </div>
+          </div>`;
+      }
+
+      // Build size options
+      let sizeOptionsHtml = '';
+      if (product.sizes && product.sizes.length > 0) {
+        const disabledSizes = product.disabledSizes || [];
+        sizeOptionsHtml = `
+          <div data-testid="size-selector">
+            <label style="font-weight:600;font-size:14px;margin-bottom:6px;display:block;">
+              Size: <span id="selected-size-name" data-testid="selected-size-name">Select a size</span>
+            </label>
+            <div class="size-options">
+              ${product.sizes.map((s, i) => {
+                const isDisabled = disabledSizes.includes(s);
+                return `<button class="size-option ${isDisabled ? 'disabled' : ''}"
+                  data-testid="size-option-${s}"
+                  data-size="${s}"
+                  ${isDisabled ? 'disabled' : ''}
+                  aria-label="Select size ${s}"
+                  onclick="selectSize(this)">${s}</button>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }
+
+      // Flash sale timer
+      let flashSaleHtml = '';
+      if (hasDiscount) {
+        flashSaleHtml = `
+          <div class="flash-sale-timer" data-testid="flash-sale-timer">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Flash Sale ends in:</span>
+            <span class="timer-digits" id="flash-timer" data-testid="flash-timer-digits">00:00:00</span>
+          </div>`;
+      }
+
+      // Stock status
+      let stockHtml = '';
+      if (isOutOfStock) {
+        stockHtml = '<div class="stock-status stock-out" data-testid="stock-status"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Out of Stock</div>';
+      } else if (isLowStock) {
+        stockHtml = `<div class="stock-status stock-low" data-testid="stock-status"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Only ${product.stock} left!</div>`;
+      } else {
+        stockHtml = '<div class="stock-status stock-in" data-testid="stock-status"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> In Stock</div>';
+      }
+
+      // Specs table
+      const specsHtml = product.specs ? Object.entries(product.specs).map(([k, v]) =>
+        `<tr><td>${k}</td><td>${v}</td></tr>`
+      ).join('') : '<tr><td colspan="2">No specifications available.</td></tr>';
+
+      // Reviews HTML
+      const reviewsListHtml = productReviews.map((r, i) => `
+        <div class="review-card" data-testid="review-card-${i}">
+          <div class="review-header">
+            <span class="review-author" data-testid="review-author-${i}">${r.author}</span>
+            ${renderStars(r.rating, 14)}
+            <span class="review-date" data-testid="review-date-${i}">${formatDate(r.date)}</span>
+            ${r.verified ? '<span class="review-verified" data-testid="review-verified-badge">Verified Purchase</span>' : ''}
+          </div>
+          <div class="review-title" data-testid="review-title-${i}">${r.title}</div>
+          <div class="review-text" data-testid="review-text-${i}">${r.text}</div>
+          <div class="review-helpful" data-testid="review-helpful-${i}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+            ${r.helpful} found this helpful
+          </div>
+        </div>
+      `).join('');
+
+      // Related cards
+      const relatedHtml = related.map((p, i) => `
+        <a href="product-detail.html?id=${p.id}" class="related-card" data-testid="related-product-${i}">
+          <img src="${p.images[0]}" alt="${p.name}" loading="lazy" />
+          <div class="related-card-body">
+            <div style="font-size:12px;color:var(--text-muted);">${p.brand}</div>
+            <h4>${p.name}</h4>
+            <span class="price">${formatPrice(p.price * CONFIG.PRODUCTS.PRICE_MULTIPLIER)}</span>
+            ${p.discount > 0 ? `<span style="font-size:13px;color:var(--text-muted);text-decoration:line-through;margin-left:6px;">${formatPrice(p.originalPrice * CONFIG.PRODUCTS.PRICE_MULTIPLIER)}</span>` : ''}
+          </div>
+        </a>
+      `).join('');
+
+      // Render full page
+      main.innerHTML = `
+        ${breadcrumbsHtml}
+
+        <div class="product-detail-layout" data-testid="product-detail-layout">
+          <!-- Left: Image Gallery -->
+          <div class="image-gallery" data-testid="image-gallery">
+            <div class="gallery-main-wrapper" data-testid="gallery-main-wrapper">
+              <img class="gallery-main" id="main-image" data-testid="gallery-main-image"
+                src="${product.images[0]}" alt="${product.name}" />
+            </div>
+            <div class="gallery-thumbs" data-testid="gallery-thumbs">
+              ${product.images.slice(0, 4).map((img, i) => `
+                <img class="gallery-thumb ${i === 0 ? 'active' : ''}"
+                  data-testid="gallery-thumb-${i}"
+                  src="${img}" alt="${product.name} thumbnail ${i + 1}"
+                  onclick="switchImage(this, '${img}')" />
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Right: Product Info -->
+          <div class="product-info" data-testid="product-info">
+            <div class="product-brand" data-testid="product-brand">${product.brand}</div>
+            <h1 class="product-title" data-testid="product-title">${product.name}</h1>
+            <div class="product-sku" data-testid="product-sku">SKU: ${product.sku}</div>
+
+            <div class="product-price-block" data-testid="product-price-block">
+              <span class="product-price" data-testid="product-price">${formatPrice(effectivePrice)}</span>
+              ${hasDiscount ? `
+                <span class="product-original-price" data-testid="product-original-price">${formatPrice(effectiveOriginal)}</span>
+                <span class="product-discount-badge" data-testid="product-discount-badge">-${product.discount}%</span>
+              ` : ''}
+            </div>
+
+            ${flashSaleHtml}
+
+            <div class="product-rating" data-testid="product-rating">
+              ${renderStars(product.rating)}
+              <span class="review-count" data-testid="product-review-count">(${product.reviewCount} reviews)</span>
+            </div>
+
+            ${colorSwatchesHtml}
+            ${sizeOptionsHtml}
+
+            <div data-testid="quantity-section">
+              <label style="font-weight:600;font-size:14px;margin-bottom:6px;display:block;">Quantity</label>
+              <div class="quantity-selector" data-testid="quantity-selector">
+                <button data-testid="quantity-decrease" onclick="changeQuantity(-1)" ${isOutOfStock ? 'disabled' : ''}>-</button>
+                <input type="number" id="quantity-input" data-testid="quantity-input" value="1" min="1" max="10" readonly />
+                <button data-testid="quantity-increase" onclick="changeQuantity(1)" ${isOutOfStock ? 'disabled' : ''}>+</button>
+              </div>
+            </div>
+
+            <div class="product-actions">
+              <button class="btn btn-primary btn-add-to-cart" id="add-to-cart-btn"
+                data-testid="add-to-cart-btn"
+                onclick="handleAddToCart()"
+                ${isOutOfStock ? 'disabled' : ''}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                <span id="add-to-cart-text">${isOutOfStock ? 'Out of Stock' : 'Add to Cart'}</span>
+              </button>
+              <button class="btn-wishlist" id="wishlist-btn" data-testid="wishlist-btn"
+                aria-label="Add to wishlist" onclick="toggleWishlist()">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
+              </button>
+            </div>
+
+            ${stockHtml}
+          </div>
+        </div>
+
+        <!-- Product Tabs -->
+        <div class="product-tabs-section" data-testid="product-tabs-section">
+          <div class="tabs" data-testid="tabs">
+            <button class="tab-btn active" data-testid="tab-description" onclick="switchTab('description', this)">Description</button>
+            <button class="tab-btn" data-testid="tab-specifications" onclick="switchTab('specifications', this)">Specifications</button>
+            <button class="tab-btn" data-testid="tab-reviews" onclick="switchTab('reviews', this)">Reviews (${productReviews.length})</button>
+            <button class="tab-btn" data-testid="tab-shipping" onclick="switchTab('shipping', this)">Shipping</button>
+          </div>
+
+          <div class="tab-content active" id="tab-description" data-testid="tab-content-description">
+            <p style="line-height:1.8;font-size:16px;color:var(--text-muted);">${product.description}</p>
+          </div>
+
+          <div class="tab-content" id="tab-specifications" data-testid="tab-content-specifications">
+            <table class="specs-table" data-testid="specs-table">
+              <tbody>${specsHtml}</tbody>
+            </table>
+          </div>
+
+          <div class="tab-content" id="tab-reviews" data-testid="tab-content-reviews">
+            ${reviewsListHtml}
+
+            <div class="review-form" data-testid="review-form">
+              <h3>Write a Review</h3>
+              <div id="review-login-notice" data-testid="review-login-notice" style="display:none;margin-bottom:12px;padding:12px;background:#fef3c7;border-radius:8px;font-size:14px;">
+                Please <a href="login.html">sign in</a> to write a review.
+              </div>
+              <form id="write-review-form" data-testid="write-review-submit-form" onsubmit="handleReviewSubmit(event)">
+                <label style="font-weight:600;font-size:14px;display:block;margin-bottom:4px;">Your Rating</label>
+                <div class="star-input" id="star-input" data-testid="star-rating-input">
+                  ${[1,2,3,4,5].map(i => `
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--border)" stroke-width="1"
+                      data-testid="star-input-${i}" data-star="${i}"
+                      onclick="setReviewRating(${i})" onmouseenter="previewRating(${i})" onmouseleave="resetRatingPreview()">
+                      <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/>
+                    </svg>
+                  `).join('')}
+                </div>
+                <input type="hidden" id="review-rating-value" value="0" />
+                <input type="text" placeholder="Review title" data-testid="review-title-input" id="review-title-input" required />
+                <textarea placeholder="Write your review..." data-testid="review-text-input" id="review-text-input" required></textarea>
+                <button type="submit" class="btn btn-primary" data-testid="review-submit-btn">Submit Review</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="tab-content" id="tab-shipping" data-testid="tab-content-shipping">
+            <div class="shipping-info">
+              <p>${product.shipping}</p>
+              <h4>Delivery Options</h4>
+              <ul>
+                <li><strong>Standard Shipping:</strong> 5-7 business days — Free on orders over $50</li>
+                <li><strong>Express Shipping:</strong> 2-3 business days — $9.99</li>
+                <li><strong>Next Day Delivery:</strong> 1 business day — $19.99</li>
+              </ul>
+              <h4>Return Policy</h4>
+              <p>Free returns within 30 days of delivery. Items must be in original condition with tags attached.</p>
+              <h4>International Shipping</h4>
+              <p>We ship to over 50 countries. International delivery typically takes 7-14 business days. Customs fees may apply.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Related Products -->
+        <div class="related-section" data-testid="related-products-section">
+          <h2>You May Also Like</h2>
+          <div class="related-grid" data-testid="related-products-grid">
+            ${relatedHtml}
+          </div>
+        </div>
+      `;
+
+      // ── Image zoom on mousemove ──
+      const mainWrapper = document.querySelector('.gallery-main-wrapper');
+      const mainImg = document.getElementById('main-image');
+      if (mainWrapper && mainImg) {
+        mainWrapper.addEventListener('mousemove', function(e) {
+          const rect = this.getBoundingClientRect();
+          const x = ((e.clientX - rect.left) / rect.width) * 100;
+          const y = ((e.clientY - rect.top) / rect.height) * 100;
+          mainImg.style.transformOrigin = x + '% ' + y + '%';
+        });
+        mainWrapper.addEventListener('mouseleave', function() {
+          mainImg.style.transformOrigin = 'center center';
+        });
+      }
+
+      // ── Flash sale timer ──
+      if (hasDiscount) {
+        const timerEl = document.getElementById('flash-timer');
+        if (timerEl) {
+          // Set end time to midnight tonight
+          const now = new Date();
+          const endTime = new Date(now);
+          endTime.setHours(23, 59, 59, 999);
+
+          function updateTimer() {
+            const remaining = endTime - new Date();
+            if (remaining <= 0) {
+              timerEl.textContent = '00:00:00';
+              return;
+            }
+            const h = String(Math.floor(remaining / 3600000)).padStart(2, '0');
+            const m = String(Math.floor((remaining % 3600000) / 60000)).padStart(2, '0');
+            const s = String(Math.floor((remaining % 60000) / 1000)).padStart(2, '0');
+            timerEl.textContent = h + ':' + m + ':' + s;
+          }
+          updateTimer();
+          setInterval(updateTimer, 1000);
+        }
+      }
+
+      // ── State ──
+      let selectedColorIndex = 0;
+      let selectedSize = null;
+      let quantity = 1;
+      let reviewRating = 0;
+      let wishlisted = false;
+
+      // ── Image switch ──
+      window.switchImage = function(thumb, src) {
+        mainImg.src = src;
+        document.querySelectorAll('.gallery-thumb').forEach(t => t.classList.remove('active'));
+        thumb.classList.add('active');
+      };
+
+      // ── Color select ──
+      window.selectColor = function(el, index) {
+        selectedColorIndex = index;
+        document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+        el.classList.add('selected');
+        const nameEl = document.getElementById('selected-color-name');
+        if (nameEl) nameEl.textContent = el.getAttribute('data-name');
+      };
+
+      // ── Size select ──
+      window.selectSize = function(el) {
+        if (el.classList.contains('disabled')) return;
+        selectedSize = el.getAttribute('data-size');
+        document.querySelectorAll('.size-option').forEach(s => s.classList.remove('selected'));
+        el.classList.add('selected');
+        const nameEl = document.getElementById('selected-size-name');
+        if (nameEl) nameEl.textContent = selectedSize;
+      };
+
+      // ── Quantity ──
+      window.changeQuantity = function(delta) {
+        const input = document.getElementById('quantity-input');
+        let val = parseInt(input.value, 10) + delta;
+        if (val < 1) val = 1;
+        if (val > 10) val = 10;
+        input.value = val;
+        quantity = val;
+
+        document.querySelector('[data-testid="quantity-decrease"]').disabled = val <= 1;
+        document.querySelector('[data-testid="quantity-increase"]').disabled = val >= 10;
+      };
+
+      // ── Add to Cart ──
+      window.handleAddToCart = function() {
+        if (isOutOfStock) return;
+
+        // Build variant string
+        let variant = '';
+        const parts = [];
+        if (product.colorNames && product.colorNames[selectedColorIndex]) {
+          parts.push(product.colorNames[selectedColorIndex]);
+        }
+        if (selectedSize) parts.push(selectedSize);
+        variant = parts.join(' / ');
+
+        addToCart(product, quantity, variant);
+
+        const btn = document.getElementById('add-to-cart-btn');
+        const txt = document.getElementById('add-to-cart-text');
+        btn.classList.add('added');
+        txt.textContent = 'Added \u2713';
+
+        showToast(product.name + ' added to cart!', 'success');
+
+        setTimeout(function() {
+          btn.classList.remove('added');
+          txt.textContent = 'Add to Cart';
+        }, 2000);
+      };
+
+      // ── Wishlist ──
+      window.toggleWishlist = function() {
+        wishlisted = !wishlisted;
+        const btn = document.getElementById('wishlist-btn');
+        btn.classList.toggle('wishlisted', wishlisted);
+        showToast(wishlisted ? 'Added to wishlist!' : 'Removed from wishlist.', wishlisted ? 'success' : 'info');
+      };
+
+      // ── Tabs ──
+      window.switchTab = function(tabId, btnEl) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + tabId).classList.add('active');
+        btnEl.classList.add('active');
+      };
+
+      // ── Review stars input ──
+      window.setReviewRating = function(n) {
+        reviewRating = n;
+        document.getElementById('review-rating-value').value = n;
+        updateStarVisual(n);
+      };
+
+      window.previewRating = function(n) {
+        updateStarVisual(n);
+      };
+
+      window.resetRatingPreview = function() {
+        updateStarVisual(reviewRating);
+      };
+
+      function updateStarVisual(n) {
+        document.querySelectorAll('.star-input svg').forEach(function(svg) {
+          const val = parseInt(svg.getAttribute('data-star'), 10);
+          svg.setAttribute('fill', val <= n ? 'var(--warning)' : 'none');
+          svg.setAttribute('stroke', val <= n ? 'var(--warning)' : 'var(--border)');
+        });
+      }
+
+      // ── Review submit ──
+      window.handleReviewSubmit = function(e) {
+        e.preventDefault();
+        const notice = document.getElementById('review-login-notice');
+
+        if (!isLoggedIn()) {
+          notice.style.display = 'block';
+          return;
+        }
+
+        notice.style.display = 'none';
+        const rating = parseInt(document.getElementById('review-rating-value').value, 10);
+        const title = document.getElementById('review-title-input').value.trim();
+        const text = document.getElementById('review-text-input').value.trim();
+
+        if (rating === 0) {
+          showToast('Please select a rating.', 'warning');
+          return;
+        }
+        if (!title || !text) {
+          showToast('Please fill in all fields.', 'warning');
+          return;
+        }
+
+        const user = getCurrentUser();
+        const newReview = document.createElement('div');
+        newReview.className = 'review-card';
+        newReview.setAttribute('data-testid', 'review-card-new');
+        newReview.innerHTML = `
+          <div class="review-header">
+            <span class="review-author">${user.username}</span>
+            ${renderStars(rating, 14)}
+            <span class="review-date">${formatDate(new Date().toISOString())}</span>
+            <span class="review-verified">Verified Purchase</span>
+          </div>
+          <div class="review-title">${title}</div>
+          <div class="review-text">${text}</div>
+          <div class="review-helpful">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+            0 found this helpful
+          </div>
+        `;
+
+        const reviewContainer = document.getElementById('tab-reviews');
+        const form = document.querySelector('.review-form');
+        reviewContainer.insertBefore(newReview, form);
+
+        // Reset form
+        document.getElementById('write-review-form').reset();
+        document.getElementById('review-rating-value').value = '0';
+        reviewRating = 0;
+        updateStarVisual(0);
+
+        showToast('Review submitted! Thank you.', 'success');
+      };
+
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shopping Cart - ShopDemo</title>
+  <link rel="stylesheet" href="shared/styles.css" />
+  <style>
+    .cart-page { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
+    .cart-layout { display: grid; grid-template-columns: 1fr 380px; gap: 32px; align-items: start; }
+    @media (max-width: 900px) { .cart-layout { grid-template-columns: 1fr; } }
+
+    /* Cart items */
+    .cart-items { display: flex; flex-direction: column; gap: 16px; }
+    .cart-item { display: grid; grid-template-columns: 80px 1fr auto; gap: 16px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; position: relative; transition: box-shadow 0.2s; }
+    .cart-item:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .cart-item-image { width: 80px; height: 80px; border-radius: 8px; object-fit: cover; background: var(--bg); }
+    .cart-item-details { display: flex; flex-direction: column; gap: 4px; }
+    .cart-item-name { font-weight: 600; font-size: 15px; color: var(--text); }
+    .cart-item-variant { font-size: 13px; color: var(--text-muted); }
+    .cart-item-unit-price { font-size: 13px; color: var(--text-muted); }
+    .cart-item-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .cart-item-line-total { font-weight: 700; font-size: 16px; color: var(--text); }
+    .cart-item-remove { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 20px; line-height: 1; padding: 4px; border-radius: 4px; transition: color 0.2s, background 0.2s; }
+    .cart-item-remove:hover { color: var(--danger); background: rgba(239,68,68,0.08); }
+    .save-for-later-link { font-size: 12px; color: var(--primary); cursor: pointer; background: none; border: none; text-decoration: underline; padding: 0; }
+    .save-for-later-link:hover { color: var(--primary-dark, #4338ca); }
+
+    /* Quantity selector */
+    .qty-selector { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .qty-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: var(--surface); border: none; cursor: pointer; font-size: 16px; color: var(--text); transition: background 0.15s; }
+    .qty-btn:hover { background: var(--bg); }
+    .qty-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .qty-value { width: 40px; text-align: center; font-weight: 600; font-size: 14px; border: none; background: transparent; color: var(--text); }
+
+    /* Order summary */
+    .order-summary-sticky { position: sticky; top: 100px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+    .order-summary-sticky h3 { margin: 0 0 20px; font-size: 18px; }
+    .promo-row { display: flex; gap: 8px; margin-bottom: 20px; }
+    .promo-row input { flex: 1; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: var(--bg); color: var(--text); }
+    .promo-row input:focus { outline: none; border-color: var(--primary); }
+    .promo-error { color: var(--danger); font-size: 12px; margin: -12px 0 12px; }
+    .promo-success { color: var(--success); font-size: 12px; margin: -12px 0 12px; }
+    .summary-line { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; color: var(--text-muted); }
+    .summary-line.discount { color: var(--success); }
+    .summary-divider { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+    .summary-total { display: flex; justify-content: space-between; padding: 8px 0; font-size: 18px; font-weight: 700; color: var(--text); }
+    .checkout-btn { width: 100%; margin-top: 16px; }
+    .continue-shopping { display: block; text-align: center; margin-top: 12px; font-size: 14px; color: var(--primary); text-decoration: none; }
+    .continue-shopping:hover { text-decoration: underline; }
+
+    /* Empty state */
+    .empty-state { text-align: center; padding: 80px 20px; }
+    .empty-state-icon { font-size: 64px; margin-bottom: 16px; opacity: 0.3; }
+    .empty-state h2 { margin: 0 0 8px; font-size: 24px; color: var(--text); }
+    .empty-state p { color: var(--text-muted); margin: 0 0 24px; }
+
+    /* Saved for later */
+    .saved-section { margin-top: 48px; }
+    .saved-section h2 { font-size: 20px; margin: 0 0 16px; }
+    .saved-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    .saved-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-align: center; }
+    .saved-card img { width: 100px; height: 100px; object-fit: cover; border-radius: 8px; margin-bottom: 8px; }
+    .saved-card-name { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+    .saved-card-price { font-size: 14px; color: var(--text-muted); margin-bottom: 12px; }
+    .saved-card-actions { display: flex; gap: 8px; justify-content: center; }
+
+    /* Recently viewed */
+    .recently-viewed { margin-top: 48px; }
+    .recently-viewed h2 { font-size: 20px; margin: 0 0 16px; }
+    .recent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
+    .recent-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; text-decoration: none; color: var(--text); transition: box-shadow 0.2s; }
+    .recent-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+    .recent-card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; margin-bottom: 8px; }
+    .recent-card-name { font-size: 13px; font-weight: 600; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .recent-card-price { font-size: 13px; color: var(--primary); font-weight: 600; }
+
+    .cart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .cart-header h1 { margin: 0; font-size: 24px; }
+    .cart-count { color: var(--text-muted); font-weight: 400; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <main class="cart-page" data-testid="cart-page">
+    <div id="breadcrumb-container"></div>
+    <div id="cart-content"></div>
+    <div id="saved-section"></div>
+    <div id="recently-viewed-section"></div>
+  </main>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="shared/config.js"></script>
+  <script src="shared/data.js"></script>
+  <script src="shared/auth.js"></script>
+  <script src="shared/cart.js"></script>
+  <script src="shared/utils.js"></script>
+
+  <script>
+    // ─── State ──────────────────────────────────────────
+    let appliedPromo = null; // { code, discount }
+
+    // ─── Render Breadcrumbs ─────────────────────────────
+    document.getElementById('breadcrumb-container').innerHTML = renderBreadcrumbs([
+      { label: 'Home', href: 'index.html' },
+      { label: 'Shopping Cart' }
+    ]);
+
+    // ─── Main Render ────────────────────────────────────
+    function renderCartPage() {
+      const cart = getCart();
+      const container = document.getElementById('cart-content');
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state" data-testid="empty-state">
+            <div class="empty-state-icon" data-testid="empty-state-icon">
+              <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.35"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            </div>
+            <h2 data-testid="empty-cart-title">Your cart is empty</h2>
+            <p>Looks like you haven't added anything to your cart yet.</p>
+            <a href="products.html" class="btn btn-primary" data-testid="start-shopping-btn">Start Shopping</a>
+          </div>
+        `;
+        renderSavedForLater();
+        renderRecentlyViewed();
+        return;
+      }
+
+      const subtotal = getCartSubtotal();
+      const discountAmount = calculateDiscount(subtotal);
+      const afterDiscount = subtotal - discountAmount;
+      const shipping = calculateShipping(afterDiscount);
+      const tax = +(afterDiscount * 0.08).toFixed(2);
+      const total = +(afterDiscount + shipping + tax).toFixed(2);
+
+      container.innerHTML = `
+        <div class="cart-header">
+          <h1 data-testid="cart-title">Shopping Cart <span class="cart-count" data-testid="cart-count">(${getCartCount()} item${getCartCount() !== 1 ? 's' : ''})</span></h1>
+        </div>
+        <div class="cart-layout">
+          <div class="cart-items" data-testid="cart-items">
+            ${cart.map(item => renderCartItem(item)).join('')}
+          </div>
+          <aside class="order-summary-sticky" data-testid="order-summary">
+            <h3>Order Summary</h3>
+            <div class="promo-row">
+              <input type="text" id="promo-input" data-testid="promo-input" placeholder="Promo code" aria-label="Promo code" value="${appliedPromo ? appliedPromo.code : ''}" ${appliedPromo ? 'disabled' : ''} />
+              ${appliedPromo
+                ? `<button class="btn btn-sm btn-outline" data-testid="promo-remove-btn" onclick="removePromo()">Remove</button>`
+                : `<button class="btn btn-sm btn-primary" data-testid="promo-apply-btn" onclick="handleApplyPromo()">Apply</button>`
+              }
+            </div>
+            <div id="promo-message">${appliedPromo ? `<div class="promo-success" data-testid="promo-success">Code "${appliedPromo.code}" applied!</div>` : ''}</div>
+
+            <div class="summary-line" data-testid="summary-subtotal">
+              <span>Subtotal</span>
+              <span>${formatPrice(subtotal)}</span>
+            </div>
+            ${discountAmount > 0 ? `
+              <div class="summary-line discount" data-testid="summary-discount">
+                <span>Discount (${appliedPromo.code})</span>
+                <span>-${formatPrice(discountAmount)}</span>
+              </div>
+            ` : ''}
+            <div class="summary-line" data-testid="summary-shipping">
+              <span>Shipping</span>
+              <span>${shipping === 0 ? 'FREE' : formatPrice(shipping)}</span>
+            </div>
+            <div class="summary-line" data-testid="summary-tax">
+              <span>Tax (8%)</span>
+              <span>${formatPrice(tax)}</span>
+            </div>
+            <hr class="summary-divider" />
+            <div class="summary-total" data-testid="summary-total">
+              <span>Total</span>
+              <span>${formatPrice(total)}</span>
+            </div>
+            <a href="checkout.html" class="btn btn-primary checkout-btn" data-testid="checkout-btn">Proceed to Checkout</a>
+            <a href="products.html" class="continue-shopping" data-testid="continue-shopping-link">Continue Shopping</a>
+          </aside>
+        </div>
+      `;
+
+      renderSavedForLater();
+      renderRecentlyViewed();
+    }
+
+    // ─── Render Single Cart Item ────────────────────────
+    function renderCartItem(item) {
+      const lineTotal = item.price * item.quantity;
+      const saveForLaterHtml = CONFIG.CART.SHOW_SAVE_FOR_LATER
+        ? `<button class="save-for-later-link" data-testid="save-for-later-${item.key}" onclick="handleSaveForLater('${item.key}')">Save for Later</button>`
+        : '';
+
+      return `
+        <div class="cart-item" data-testid="cart-item-${item.key}" data-key="${item.key}">
+          <img src="${item.image}" alt="${item.name}" class="cart-item-image" data-testid="cart-item-image-${item.key}" />
+          <div class="cart-item-details">
+            <div class="cart-item-name" data-testid="cart-item-name-${item.key}">${item.name}</div>
+            ${item.variant ? `<div class="cart-item-variant" data-testid="cart-item-variant-${item.key}">${item.variant}</div>` : ''}
+            <div class="cart-item-unit-price" data-testid="cart-item-unit-price-${item.key}">${formatPrice(item.price)} each</div>
+            <div class="qty-selector" data-testid="qty-selector-${item.key}">
+              <button class="qty-btn" data-testid="qty-decrease-${item.key}" onclick="handleQuantityChange('${item.key}', ${item.quantity - 1})" ${item.quantity <= 1 ? 'disabled' : ''} aria-label="Decrease quantity">&#8722;</button>
+              <span class="qty-value" data-testid="qty-value-${item.key}">${item.quantity}</span>
+              <button class="qty-btn" data-testid="qty-increase-${item.key}" onclick="handleQuantityChange('${item.key}', ${item.quantity + 1})" ${item.quantity >= CONFIG.CART.MAX_QUANTITY ? 'disabled' : ''} aria-label="Increase quantity">&#43;</button>
+            </div>
+            ${saveForLaterHtml}
+          </div>
+          <div class="cart-item-actions">
+            <button class="cart-item-remove" data-testid="cart-item-remove-${item.key}" onclick="handleRemoveItem('${item.key}')" aria-label="Remove ${item.name} from cart">&times;</button>
+            <div class="cart-item-line-total" data-testid="cart-item-total-${item.key}">${formatPrice(lineTotal)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ─── Discount Calculation ───────────────────────────
+    function calculateDiscount(subtotal) {
+      if (!appliedPromo) return 0;
+      if (typeof appliedPromo.discount === 'number') {
+        return +(subtotal * appliedPromo.discount).toFixed(2);
+      }
+      return 0;
+    }
+
+    function calculateShipping(afterDiscount) {
+      if (appliedPromo && appliedPromo.discount === 'free_shipping') return 0;
+      if (afterDiscount >= 50) return 0;
+      return 4.99;
+    }
+
+    // ─── Event Handlers ─────────────────────────────────
+    function handleQuantityChange(key, newQty) {
+      updateQuantity(key, newQty);
+      renderCartPage();
+    }
+
+    function handleRemoveItem(key) {
+      if (confirm('Are you sure you want to remove this item from your cart?')) {
+        removeFromCart(key);
+        showToast('Item removed from cart.', 'success');
+        renderCartPage();
+      }
+    }
+
+    function handleApplyPromo() {
+      const input = document.getElementById('promo-input');
+      const messageEl = document.getElementById('promo-message');
+      const code = input.value.trim();
+
+      if (!code) {
+        messageEl.innerHTML = '<div class="promo-error" data-testid="promo-error">Please enter a promo code.</div>';
+        return;
+      }
+
+      const result = applyPromoCode(code);
+      if (result.success) {
+        appliedPromo = { code: result.code, discount: result.discount };
+        showToast('Promo code applied!', 'success');
+        renderCartPage();
+      } else {
+        messageEl.innerHTML = `<div class="promo-error" data-testid="promo-error">${result.message}</div>`;
+      }
+    }
+
+    function removePromo() {
+      appliedPromo = null;
+      showToast('Promo code removed.', 'info');
+      renderCartPage();
+    }
+
+    function handleSaveForLater(key) {
+      saveForLater(key);
+      showToast('Item saved for later.', 'success');
+      renderCartPage();
+    }
+
+    function handleMoveToCart(key) {
+      moveToCart(key);
+      showToast('Item moved to cart.', 'success');
+      renderCartPage();
+    }
+
+    function handleRemoveSaved(key) {
+      removeSavedItem(key);
+      showToast('Saved item removed.', 'success');
+      renderCartPage();
+    }
+
+    // ─── Saved for Later Section ────────────────────────
+    function renderSavedForLater() {
+      const saved = getSavedForLater();
+      const section = document.getElementById('saved-section');
+
+      if (saved.length === 0) {
+        section.innerHTML = '';
+        return;
+      }
+
+      section.innerHTML = `
+        <div class="saved-section" data-testid="saved-for-later-section">
+          <h2>Saved for Later (${saved.length})</h2>
+          <div class="saved-grid" data-testid="saved-grid">
+            ${saved.map(item => `
+              <div class="saved-card" data-testid="saved-item-${item.key}">
+                <img src="${item.image}" alt="${item.name}" data-testid="saved-item-image-${item.key}" />
+                <div class="saved-card-name" data-testid="saved-item-name-${item.key}">${item.name}</div>
+                <div class="saved-card-price" data-testid="saved-item-price-${item.key}">${formatPrice(item.price)}</div>
+                <div class="saved-card-actions">
+                  <button class="btn btn-sm btn-primary" data-testid="move-to-cart-${item.key}" onclick="handleMoveToCart('${item.key}')">Move to Cart</button>
+                  <button class="btn btn-sm btn-outline" data-testid="remove-saved-${item.key}" onclick="handleRemoveSaved('${item.key}')">Remove</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // ─── Recently Viewed Section ────────────────────────
+    function renderRecentlyViewed() {
+      const recent = getRecentlyViewed();
+      const section = document.getElementById('recently-viewed-section');
+
+      if (recent.length === 0) {
+        section.innerHTML = '';
+        return;
+      }
+
+      section.innerHTML = `
+        <div class="recently-viewed" data-testid="recently-viewed-section">
+          <h2>Recently Viewed</h2>
+          <div class="recent-grid" data-testid="recently-viewed-grid">
+            ${recent.map(item => `
+              <a href="product-detail.html?id=${item.id}" class="recent-card" data-testid="recent-item-${item.id}">
+                <img src="${item.image}" alt="${item.name}" data-testid="recent-item-image-${item.id}" />
+                <div class="recent-card-name" data-testid="recent-item-name-${item.id}">${item.name}</div>
+                <div class="recent-card-price" data-testid="recent-item-price-${item.id}">${formatPrice(item.price)}</div>
+              </a>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // ─── Allow Enter key on promo input ─────────────────
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && e.target.id === 'promo-input' && !appliedPromo) {
+        e.preventDefault();
+        handleApplyPromo();
+      }
+    });
+
+    // ─── Initial Render ─────────────────────────────────
+    renderCartPage();
+  </script>
+</body>
+</html>

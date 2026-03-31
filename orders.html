@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order History - ShopDemo</title>
+  <link rel="stylesheet" href="shared/styles.css" />
+  <style>
+    .orders-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .orders-header h1 { margin: 0; }
+
+    .filters-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .filters-row select,
+    .filters-row input {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.875rem;
+      min-width: 150px;
+    }
+    .filters-row input[type="date"] { min-width: 140px; }
+    .filters-row input[type="text"] { min-width: 200px; }
+
+    .copy-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      margin-left: 6px;
+      transition: all var(--transition);
+    }
+    .copy-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .data-table { width: 100%; }
+    .data-table th { cursor: pointer; user-select: none; white-space: nowrap; }
+    .data-table th .sort-arrow { font-size: 0.7rem; margin-left: 4px; opacity: 0.3; }
+    .data-table th.sorted .sort-arrow { opacity: 1; color: var(--primary); }
+
+    .data-table tr.expandable { cursor: pointer; }
+    .data-table tr.expandable:hover td { background: var(--surface-hover); }
+
+    .expanded-content {
+      padding: 20px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+    .expanded-row td { padding: 0 !important; }
+
+    .order-details-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .order-items-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .order-item {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 8px;
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+    .order-item img {
+      width: 50px;
+      height: 50px;
+      border-radius: var(--radius-sm);
+      object-fit: cover;
+    }
+    .order-item-info { flex: 1; }
+    .order-item-name { font-weight: 600; font-size: 0.875rem; }
+    .order-item-variant { font-size: 0.75rem; color: var(--text-muted); }
+    .order-item-price { font-weight: 600; font-size: 0.875rem; white-space: nowrap; }
+
+    .order-meta h4 { margin-bottom: 8px; }
+    .order-meta p { font-size: 0.875rem; color: var(--text-muted); margin-bottom: 4px; }
+
+    .order-timeline {
+      margin-top: 16px;
+      padding: 0;
+      list-style: none;
+      position: relative;
+    }
+    .order-timeline::before {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      background: var(--border);
+    }
+    .timeline-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 6px 0;
+      position: relative;
+    }
+    .timeline-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--border);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+      border: 2px solid var(--bg);
+    }
+    .timeline-step.completed .timeline-dot { background: var(--success); }
+    .timeline-step.active .timeline-dot { background: var(--primary); box-shadow: 0 0 0 3px var(--primary-bg); }
+    .timeline-step.cancelled .timeline-dot { background: var(--error); }
+    .timeline-label { font-size: 0.875rem; }
+    .timeline-label.active { font-weight: 600; color: var(--primary); }
+    .timeline-label.completed { color: var(--text-muted); }
+
+    .order-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state svg { margin-bottom: 16px; opacity: 0.4; }
+    .empty-state h3 { margin-bottom: 8px; color: var(--text); }
+
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 24px;
+    }
+    .pagination button {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .pagination button:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .pagination button.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .pagination button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .return-modal-body { padding: 20px; }
+    .return-modal-body .form-group { margin-bottom: 16px; }
+    .return-modal-body label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.875rem; }
+    .return-modal-body select,
+    .return-modal-body textarea {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.875rem;
+    }
+    .return-modal-body textarea { min-height: 100px; resize: vertical; }
+
+    @media (max-width: 768px) {
+      .order-details-grid { grid-template-columns: 1fr; }
+      .filters-row select,
+      .filters-row input { min-width: 100%; }
+      .data-table { font-size: 0.8rem; }
+      .data-table th, .data-table td { padding: 8px 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <div class="page-content">
+    <div class="container">
+      <div id="breadcrumb-container"></div>
+
+      <div class="dashboard-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" data-testid="sidebar">
+          <nav class="sidebar-nav" data-testid="sidebar-nav">
+            <a href="dashboard.html" data-testid="sidebar-overview">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+              Overview
+            </a>
+            <a href="orders.html" class="active" data-testid="sidebar-orders">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+              Orders
+            </a>
+            <a href="dashboard.html" data-testid="sidebar-wishlist">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              Wishlist
+            </a>
+            <a href="profile.html" data-testid="sidebar-profile">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              Profile
+            </a>
+            <a href="dashboard.html" data-testid="sidebar-settings">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              Settings
+            </a>
+            <a href="#" data-testid="sidebar-notifications">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              Notifications
+              <span class="sidebar-badge" data-testid="sidebar-notification-badge" id="sidebar-notif-badge"></span>
+            </a>
+          </nav>
+        </aside>
+
+        <!-- Main content -->
+        <main class="main-content" data-testid="orders-main">
+          <div class="orders-header">
+            <h1 data-testid="orders-title">Order History</h1>
+          </div>
+
+          <!-- Filters -->
+          <div class="filters-row" data-testid="filters-row">
+            <select id="filter-status" data-testid="filter-status" aria-label="Filter by status">
+              <option value="">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="processing">Processing</option>
+              <option value="shipped">Shipped</option>
+              <option value="delivered">Delivered</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="refunded">Refunded</option>
+            </select>
+            <input type="date" id="filter-date-from" data-testid="filter-date-from" aria-label="From date" />
+            <input type="date" id="filter-date-to" data-testid="filter-date-to" aria-label="To date" />
+            <input type="text" id="filter-search" data-testid="filter-search" placeholder="Search by order number..." aria-label="Search by order number" />
+          </div>
+
+          <!-- Orders table -->
+          <div class="card" data-testid="orders-table-card">
+            <table class="data-table" data-testid="orders-table">
+              <thead>
+                <tr>
+                  <th data-sort="id" data-testid="sort-order">Order # <span class="sort-arrow">&#9650;</span></th>
+                  <th data-sort="date" data-testid="sort-date">Date <span class="sort-arrow">&#9650;</span></th>
+                  <th data-sort="items" data-testid="sort-items">Items <span class="sort-arrow">&#9650;</span></th>
+                  <th data-sort="total" data-testid="sort-total">Total <span class="sort-arrow">&#9650;</span></th>
+                  <th data-sort="status" data-testid="sort-status">Status <span class="sort-arrow">&#9650;</span></th>
+                </tr>
+              </thead>
+              <tbody id="orders-tbody" data-testid="orders-tbody"></tbody>
+            </table>
+
+            <div id="empty-state" class="empty-state" data-testid="empty-state" style="display:none;">
+              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
+              <h3>No orders found</h3>
+              <p>Try adjusting your filters or search criteria.</p>
+            </div>
+
+            <div id="pagination" class="pagination" data-testid="pagination"></div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Return Request Modal -->
+  <div id="return-modal" class="modal-overlay" data-testid="return-modal" aria-hidden="true" role="dialog" aria-label="Request return">
+    <div class="modal-content" style="max-width:480px">
+      <div class="modal-header" style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);">
+        <h3 id="return-modal-title" data-testid="return-modal-title">Request Return</h3>
+        <button class="modal-close" data-testid="return-modal-close" aria-label="Close modal" onclick="closeModal('return-modal')">&times;</button>
+      </div>
+      <div class="return-modal-body">
+        <input type="hidden" id="return-order-id" />
+        <div class="form-group">
+          <label for="return-reason">Reason for Return</label>
+          <select id="return-reason" data-testid="return-reason">
+            <option value="">Select a reason...</option>
+            <option value="defective">Defective</option>
+            <option value="wrong_item">Wrong item</option>
+            <option value="changed_mind">Changed mind</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="return-description">Description</label>
+          <textarea id="return-description" data-testid="return-description" placeholder="Please describe the issue..."></textarea>
+        </div>
+        <button class="btn btn-primary" data-testid="return-submit" onclick="submitReturn()" style="width:100%">Submit Return Request</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="shared/config.js"></script>
+  <script src="shared/data.js"></script>
+  <script src="shared/auth.js"></script>
+  <script src="shared/cart.js"></script>
+  <script src="shared/utils.js"></script>
+
+  <script>
+    // ─── State ──────────────────────────────────────────
+    let currentSort = { key: 'date', dir: 'desc' };
+    let expandedOrderId = null;
+    let currentPage = 1;
+    const pageSize = 5;
+
+    // ─── Auth gate ──────────────────────────────────────
+    requireAuth();
+
+    // ─── Init ───────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+      // Breadcrumbs
+      const bcContainer = document.getElementById('breadcrumb-container');
+      if (bcContainer) {
+        bcContainer.innerHTML = renderBreadcrumbs([
+          { label: 'Home', href: 'index.html' },
+          { label: 'Orders' }
+        ]);
+      }
+
+      // Notification badge
+      const notifBadge = document.getElementById('sidebar-notif-badge');
+      if (notifBadge && CONFIG.DASHBOARD.SHOW_NOTIFICATIONS) {
+        notifBadge.textContent = CONFIG.DASHBOARD.NOTIFICATION_COUNT;
+      }
+
+      // Sort headers
+      document.querySelectorAll('.data-table th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+          const key = th.getAttribute('data-sort');
+          if (currentSort.key === key) {
+            currentSort.dir = currentSort.dir === 'asc' ? 'desc' : 'asc';
+          } else {
+            currentSort.key = key;
+            currentSort.dir = 'asc';
+          }
+          currentPage = 1;
+          renderOrders();
+        });
+      });
+
+      // Filter listeners
+      document.getElementById('filter-status').addEventListener('change', () => { currentPage = 1; renderOrders(); });
+      document.getElementById('filter-date-from').addEventListener('change', () => { currentPage = 1; renderOrders(); });
+      document.getElementById('filter-date-to').addEventListener('change', () => { currentPage = 1; renderOrders(); });
+      document.getElementById('filter-search').addEventListener('input', debounce(() => { currentPage = 1; renderOrders(); }, 300));
+
+      renderOrders();
+    });
+
+    // ─── Get filtered + sorted orders ───────────────────
+    function getFilteredOrders() {
+      let orders = [...ORDERS];
+
+      const status = document.getElementById('filter-status').value;
+      if (status) orders = orders.filter(o => o.status === status);
+
+      const dateFrom = document.getElementById('filter-date-from').value;
+      if (dateFrom) orders = orders.filter(o => o.date >= dateFrom);
+
+      const dateTo = document.getElementById('filter-date-to').value;
+      if (dateTo) orders = orders.filter(o => o.date <= dateTo);
+
+      const search = document.getElementById('filter-search').value.trim().toLowerCase();
+      if (search) orders = orders.filter(o => o.id.toLowerCase().includes(search));
+
+      // Sort
+      orders.sort((a, b) => {
+        let valA, valB;
+        switch (currentSort.key) {
+          case 'id': valA = a.id; valB = b.id; break;
+          case 'date': valA = a.date; valB = b.date; break;
+          case 'items': valA = a.items.length; valB = b.items.length; break;
+          case 'total': valA = a.total; valB = b.total; break;
+          case 'status': valA = a.status; valB = b.status; break;
+          default: valA = a.date; valB = b.date;
+        }
+        if (valA < valB) return currentSort.dir === 'asc' ? -1 : 1;
+        if (valA > valB) return currentSort.dir === 'asc' ? 1 : -1;
+        return 0;
+      });
+
+      return orders;
+    }
+
+    // ─── Render ─────────────────────────────────────────
+    function renderOrders() {
+      const allFiltered = getFilteredOrders();
+      const totalPages = Math.max(1, Math.ceil(allFiltered.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const start = (currentPage - 1) * pageSize;
+      const pageOrders = allFiltered.slice(start, start + pageSize);
+
+      const tbody = document.getElementById('orders-tbody');
+      const emptyState = document.getElementById('empty-state');
+      const table = document.querySelector('.data-table');
+
+      // Update sort header styles
+      document.querySelectorAll('.data-table th[data-sort]').forEach(th => {
+        const key = th.getAttribute('data-sort');
+        th.classList.toggle('sorted', key === currentSort.key);
+        const arrow = th.querySelector('.sort-arrow');
+        if (arrow) {
+          arrow.innerHTML = key === currentSort.key
+            ? (currentSort.dir === 'asc' ? '&#9650;' : '&#9660;')
+            : '&#9650;';
+        }
+      });
+
+      if (allFiltered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.style.display = '';
+        table.style.display = 'none';
+        document.getElementById('pagination').innerHTML = '';
+        return;
+      }
+
+      emptyState.style.display = 'none';
+      table.style.display = '';
+
+      let html = '';
+      pageOrders.forEach(order => {
+        const itemCount = order.items.reduce((s, i) => s + i.quantity, 0);
+        html += `
+          <tr class="expandable" data-testid="order-row-${order.id}" data-order-id="${order.id}" onclick="toggleExpand('${order.id}')">
+            <td data-testid="order-number-${order.id}">
+              ${order.id}
+              <button class="copy-btn" data-testid="copy-order-${order.id}" onclick="event.stopPropagation(); copyToClipboard('${order.id}', this)" aria-label="Copy order number">Copy</button>
+            </td>
+            <td data-testid="order-date-${order.id}">${formatDate(order.date)}</td>
+            <td data-testid="order-items-${order.id}">${itemCount}</td>
+            <td data-testid="order-total-${order.id}">${formatPrice(order.total)}</td>
+            <td data-testid="order-status-${order.id}"><span class="status-badge ${order.status}">${capitalize(order.status)}</span></td>
+          </tr>`;
+
+        if (expandedOrderId === order.id) {
+          html += renderExpandedRow(order);
+        }
+      });
+
+      tbody.innerHTML = html;
+      renderPagination(totalPages);
+    }
+
+    function capitalize(str) {
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    // ─── Expanded row ───────────────────────────────────
+    function renderExpandedRow(order) {
+      const product = (id) => PRODUCTS.find(p => p.id === id);
+      const address = ADDRESSES.find(a => a.isDefault) || ADDRESSES[0];
+
+      const itemsHtml = order.items.map(item => {
+        const p = product(item.productId);
+        const img = p ? p.images[0] : 'https://picsum.photos/seed/placeholder/100/100';
+        return `
+          <li class="order-item" data-testid="order-item-${item.productId}">
+            <img src="${img}" alt="${item.name}" />
+            <div class="order-item-info">
+              <div class="order-item-name">${item.name}</div>
+              ${item.variant ? `<div class="order-item-variant">${item.variant}</div>` : ''}
+              <div class="order-item-variant">Qty: ${item.quantity}</div>
+            </div>
+            <div class="order-item-price">${formatPrice(item.price * item.quantity)}</div>
+          </li>`;
+      }).join('');
+
+      const trackingHtml = order.trackingNumber
+        ? `<p><strong>Tracking:</strong> ${order.trackingNumber}
+            <button class="copy-btn" data-testid="copy-tracking-${order.id}" onclick="event.stopPropagation(); copyToClipboard('${order.trackingNumber}', this)" aria-label="Copy tracking number">Copy</button>
+           </p>`
+        : '<p><strong>Tracking:</strong> Not available yet</p>';
+
+      const timelineHtml = renderTimeline(order.status);
+
+      const canReturn = order.status === 'delivered';
+
+      return `
+        <tr class="expanded-row" data-testid="expanded-row-${order.id}" onclick="event.stopPropagation()">
+          <td colspan="5">
+            <div class="expanded-content">
+              <div class="order-details-grid">
+                <div>
+                  <h4>Items</h4>
+                  <ul class="order-items-list" data-testid="order-items-list-${order.id}">${itemsHtml}</ul>
+                </div>
+                <div class="order-meta">
+                  <h4>Shipping Address</h4>
+                  <p data-testid="order-address-${order.id}">
+                    ${address.name}<br>
+                    ${address.street}${address.apt ? ', ' + address.apt : ''}<br>
+                    ${address.city}, ${address.state} ${address.zip}
+                  </p>
+                  ${trackingHtml}
+                  <h4 style="margin-top:16px;">Order Progress</h4>
+                  ${timelineHtml}
+                </div>
+              </div>
+              <div class="order-actions">
+                <button class="btn btn-sm btn-primary" data-testid="reorder-${order.id}" onclick="event.stopPropagation(); reorder('${order.id}')">Reorder</button>
+                ${canReturn ? `<button class="btn btn-sm btn-outline" data-testid="return-${order.id}" onclick="event.stopPropagation(); openReturnModal('${order.id}')">Request Return</button>` : ''}
+              </div>
+            </div>
+          </td>
+        </tr>`;
+    }
+
+    // ─── Timeline ───────────────────────────────────────
+    function renderTimeline(status) {
+      const steps = ['pending', 'processing', 'shipped', 'delivered'];
+      const isCancelled = status === 'cancelled';
+      const isRefunded = status === 'refunded';
+      const currentIndex = steps.indexOf(status);
+
+      if (isCancelled || isRefunded) {
+        const label = isCancelled ? 'Cancelled' : 'Refunded';
+        let html = '<ul class="order-timeline" data-testid="order-timeline">';
+        steps.forEach((step, i) => {
+          const completedUpTo = isCancelled ? 0 : steps.indexOf('delivered');
+          let cls = '';
+          if (i < completedUpTo) cls = 'completed';
+          else if (i === completedUpTo && isRefunded) cls = 'completed';
+          html += `<li class="timeline-step ${cls}" data-testid="timeline-${step}"><div class="timeline-dot"></div><span class="timeline-label ${cls}">${capitalize(step)}</span></li>`;
+        });
+        html += `<li class="timeline-step cancelled active" data-testid="timeline-${status}"><div class="timeline-dot"></div><span class="timeline-label active">${label}</span></li>`;
+        html += '</ul>';
+        return html;
+      }
+
+      let html = '<ul class="order-timeline" data-testid="order-timeline">';
+      steps.forEach((step, i) => {
+        let cls = '';
+        if (i < currentIndex) cls = 'completed';
+        else if (i === currentIndex) cls = 'active';
+        const labelCls = i < currentIndex ? 'completed' : (i === currentIndex ? 'active' : '');
+        html += `<li class="timeline-step ${cls}" data-testid="timeline-${step}"><div class="timeline-dot"></div><span class="timeline-label ${labelCls}">${capitalize(step)}</span></li>`;
+      });
+      html += '</ul>';
+      return html;
+    }
+
+    // ─── Toggle expand ──────────────────────────────────
+    function toggleExpand(orderId) {
+      expandedOrderId = expandedOrderId === orderId ? null : orderId;
+      renderOrders();
+    }
+
+    // ─── Pagination ─────────────────────────────────────
+    function renderPagination(totalPages) {
+      const container = document.getElementById('pagination');
+      if (totalPages <= 1) { container.innerHTML = ''; return; }
+
+      let html = `<button data-testid="pagination-prev" ${currentPage === 1 ? 'disabled' : ''} onclick="goToPage(${currentPage - 1})">Prev</button>`;
+      for (let i = 1; i <= totalPages; i++) {
+        html += `<button data-testid="pagination-page-${i}" class="${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+      }
+      html += `<button data-testid="pagination-next" ${currentPage === totalPages ? 'disabled' : ''} onclick="goToPage(${currentPage + 1})">Next</button>`;
+      container.innerHTML = html;
+    }
+
+    function goToPage(page) {
+      currentPage = page;
+      renderOrders();
+    }
+
+    // ─── Reorder ────────────────────────────────────────
+    function reorder(orderId) {
+      const order = ORDERS.find(o => o.id === orderId);
+      if (!order) return;
+
+      order.items.forEach(item => {
+        const product = PRODUCTS.find(p => p.id === item.productId);
+        if (product) {
+          addToCart(product, item.quantity, item.variant || '');
+        }
+      });
+
+      showToast('Items added to cart!', 'success');
+    }
+
+    // ─── Return request ─────────────────────────────────
+    function openReturnModal(orderId) {
+      document.getElementById('return-order-id').value = orderId;
+      document.getElementById('return-reason').value = '';
+      document.getElementById('return-description').value = '';
+      document.getElementById('return-modal-title').textContent = 'Request Return - ' + orderId;
+      openModal('return-modal');
+    }
+
+    function submitReturn() {
+      const orderId = document.getElementById('return-order-id').value;
+      const reason = document.getElementById('return-reason').value;
+      const description = document.getElementById('return-description').value.trim();
+
+      if (!reason) {
+        showToast('Please select a reason for return.', 'warning');
+        return;
+      }
+      if (!description) {
+        showToast('Please provide a description.', 'warning');
+        return;
+      }
+
+      closeModal('return-modal');
+      showToast('Return request submitted for ' + orderId + '.', 'success');
+    }
+  </script>
+</body>
+</html>

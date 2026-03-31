@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout - ShopDemo</title>
+  <link rel="stylesheet" href="shared/styles.css" />
+  <style>
+    .checkout-layout {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 32px;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+    @media (max-width: 900px) {
+      .checkout-layout { grid-template-columns: 1fr; }
+    }
+
+    /* Progress Bar */
+    .progress-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      margin: 32px auto 24px;
+      max-width: 700px;
+      padding: 0 16px;
+    }
+    .progress-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      position: relative;
+      z-index: 1;
+    }
+    .progress-step .step-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-muted);
+      transition: all 0.3s;
+    }
+    .progress-step.active .step-circle {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .progress-step.completed .step-circle {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+    .progress-step .step-label {
+      font-size: 12px;
+      margin-top: 6px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .progress-step.active .step-label,
+    .progress-step.completed .step-label {
+      color: var(--text);
+      font-weight: 600;
+    }
+    .progress-connector {
+      flex: 1;
+      height: 2px;
+      background: var(--border);
+      margin: 0 -8px;
+      margin-bottom: 22px;
+      transition: background 0.3s;
+    }
+    .progress-connector.done {
+      background: var(--success);
+    }
+
+    /* Step Panels */
+    .step-panel { display: none; }
+    .step-panel.active { display: block; }
+
+    /* Cart Review */
+    .cart-review-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .cart-review-item img {
+      width: 72px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    .cart-review-item .item-details { flex: 1; }
+    .cart-review-item .item-name { font-weight: 600; margin-bottom: 4px; }
+    .cart-review-item .item-variant { font-size: 13px; color: var(--text-muted); }
+    .cart-review-item .item-price { font-weight: 600; white-space: nowrap; }
+    .cart-review-item .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .cart-review-item .qty-controls button {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cart-review-item .qty-controls button:hover { background: var(--border); }
+    .cart-review-item .qty-value { font-weight: 600; min-width: 20px; text-align: center; }
+    .cart-review-item .remove-btn {
+      background: none;
+      border: none;
+      color: var(--danger, #ef4444);
+      cursor: pointer;
+      font-size: 13px;
+      padding: 4px 8px;
+    }
+    .cart-review-item .remove-btn:hover { text-decoration: underline; }
+
+    .promo-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .promo-row input { flex: 1; }
+
+    .empty-cart-msg {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--text-muted);
+    }
+    .empty-cart-msg a { color: var(--primary); }
+
+    /* Shipping */
+    .address-form .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .address-form .form-row.full { grid-template-columns: 1fr; }
+    .address-form .form-group { margin-bottom: 14px; }
+    .address-form label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .address-form input,
+    .address-form select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .address-form input:focus,
+    .address-form select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+    }
+
+    .saved-addresses-select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 16px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .shipping-methods {
+      margin-top: 20px;
+    }
+    .shipping-methods h3 { margin-bottom: 12px; }
+    .shipping-option {
+      display: flex;
+      align-items: center;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .shipping-option:hover { border-color: var(--primary); }
+    .shipping-option.selected { border-color: var(--primary); background: rgba(99,102,241,0.04); }
+    .shipping-option input[type="radio"] { margin-right: 12px; }
+    .shipping-option .ship-info { flex: 1; }
+    .shipping-option .ship-name { font-weight: 600; }
+    .shipping-option .ship-time { font-size: 13px; color: var(--text-muted); }
+    .shipping-option .ship-price { font-weight: 700; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+    .checkbox-row input[type="checkbox"] { width: 18px; height: 18px; }
+
+    /* Payment */
+    .payment-tabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .payment-tab {
+      padding: 12px 20px;
+      background: none;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      transition: all 0.2s;
+    }
+    .payment-tab:hover { color: var(--text); }
+    .payment-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .payment-panel { display: none; }
+    .payment-panel.active { display: block; }
+
+    .card-form .form-group { margin-bottom: 14px; }
+    .card-form label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .card-form input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .card-form input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+    }
+    .card-number-wrap {
+      position: relative;
+    }
+    .card-number-wrap .card-icon {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .card-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .redirect-ui {
+      text-align: center;
+      padding: 48px 16px;
+    }
+    .redirect-ui .redirect-spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    /* Confirmation */
+    .confirmation-panel { text-align: center; }
+    .success-animation {
+      margin: 24px auto;
+    }
+    .success-checkmark {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: var(--success);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      animation: scaleIn 0.4s ease;
+    }
+    .success-checkmark svg {
+      width: 40px;
+      height: 40px;
+      stroke: #fff;
+      stroke-width: 3;
+      fill: none;
+    }
+    @keyframes scaleIn {
+      0% { transform: scale(0); }
+      60% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .confirmation-details {
+      text-align: left;
+      max-width: 480px;
+      margin: 24px auto;
+      background: var(--surface);
+      padding: 20px 24px;
+      border-radius: 12px;
+    }
+    .confirmation-details .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .confirmation-details .detail-row:last-child { border: none; }
+    .confirmation-details .detail-label { color: var(--text-muted); }
+    .confirmation-details .detail-value { font-weight: 600; }
+
+    .error-panel {
+      text-align: center;
+      padding: 48px 16px;
+    }
+    .error-panel .error-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--danger, #ef4444);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      color: #fff;
+      font-size: 32px;
+      font-weight: 700;
+    }
+    .error-panel p { color: var(--text-muted); margin-top: 8px; max-width: 400px; margin-left: auto; margin-right: auto; }
+
+    /* Order Summary Sidebar */
+    .order-summary-sticky {
+      position: sticky;
+      top: 100px;
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid var(--border);
+      height: fit-content;
+    }
+    .order-summary-sticky h3 { margin-bottom: 16px; }
+    .summary-items {
+      max-height: 220px;
+      overflow-y: auto;
+      margin-bottom: 16px;
+    }
+    .summary-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      font-size: 14px;
+    }
+    .summary-item .si-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-right: 8px;
+    }
+    .summary-item .si-qty { color: var(--text-muted); margin-right: 12px; font-size: 13px; }
+    .summary-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 12px 0;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 14px;
+    }
+    .summary-row.total {
+      font-size: 18px;
+      font-weight: 700;
+      padding-top: 12px;
+    }
+    .summary-row .discount-text { color: var(--success); }
+
+    /* Nav Buttons */
+    .step-nav {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 32px;
+      gap: 12px;
+    }
+    .step-nav .btn { min-width: 140px; }
+
+    /* Loading overlay */
+    .checkout-loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+    .checkout-loading-overlay .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 16px;
+    }
+    .checkout-loading-overlay p {
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <main>
+    <!-- Breadcrumbs -->
+    <div style="max-width:1200px;margin:0 auto;padding:16px 16px 0;" id="breadcrumbs-area"></div>
+
+    <!-- Progress Bar -->
+    <div class="progress-bar" data-testid="progress-bar">
+      <div class="progress-step active" data-testid="progress-step-1">
+        <div class="step-circle">1</div>
+        <div class="step-label">Cart</div>
+      </div>
+      <div class="progress-connector" data-testid="progress-connector-1"></div>
+      <div class="progress-step" data-testid="progress-step-2">
+        <div class="step-circle">2</div>
+        <div class="step-label">Shipping</div>
+      </div>
+      <div class="progress-connector" data-testid="progress-connector-2"></div>
+      <div class="progress-step" data-testid="progress-step-3">
+        <div class="step-circle">3</div>
+        <div class="step-label">Payment</div>
+      </div>
+      <div class="progress-connector" data-testid="progress-connector-3"></div>
+      <div class="progress-step" data-testid="progress-step-4">
+        <div class="step-circle">4</div>
+        <div class="step-label">Confirm</div>
+      </div>
+    </div>
+
+    <div class="checkout-layout">
+      <!-- Main Column -->
+      <div class="checkout-main">
+
+        <!-- Step 1: Cart Review -->
+        <div class="step-panel active" id="step-1" data-testid="step-cart-review">
+          <h2>Review Your Cart</h2>
+          <div id="cart-review-items" data-testid="cart-review-items"></div>
+
+          <div class="promo-row" id="promo-section" data-testid="promo-section">
+            <input type="text" id="promo-input" data-testid="promo-input" placeholder="Promo code" aria-label="Promo code" />
+            <button class="btn btn-outline" id="promo-apply-btn" data-testid="promo-apply-btn" type="button">Apply</button>
+          </div>
+          <div id="promo-message" data-testid="promo-message" style="margin-top:8px;font-size:13px;"></div>
+
+          <div class="step-nav">
+            <a href="cart.html" class="btn btn-outline" data-testid="back-to-cart-btn">Back to Cart</a>
+            <button class="btn btn-primary" id="step1-next" data-testid="step1-next-btn" type="button">Continue to Shipping</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Shipping -->
+        <div class="step-panel" id="step-2" data-testid="step-shipping">
+          <h2>Shipping Information</h2>
+
+          <div id="saved-addresses-area" data-testid="saved-addresses-area"></div>
+
+          <div class="address-form" id="shipping-address-form" data-testid="shipping-address-form">
+            <div class="form-row full">
+              <div class="form-group">
+                <label for="ship-name">Full Name</label>
+                <input type="text" id="ship-name" data-testid="ship-name" required />
+              </div>
+            </div>
+            <div class="form-row full">
+              <div class="form-group">
+                <label for="ship-street">Street Address</label>
+                <input type="text" id="ship-street" data-testid="ship-street" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="ship-apt">Apt / Suite (optional)</label>
+                <input type="text" id="ship-apt" data-testid="ship-apt" />
+              </div>
+              <div class="form-group">
+                <label for="ship-city">City</label>
+                <input type="text" id="ship-city" data-testid="ship-city" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="ship-state">State</label>
+                <input type="text" id="ship-state" data-testid="ship-state" required />
+              </div>
+              <div class="form-group">
+                <label for="ship-zip">Zip Code</label>
+                <input type="text" id="ship-zip" data-testid="ship-zip" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="ship-country">Country</label>
+                <select id="ship-country" data-testid="ship-country">
+                  <option value="US">United States</option>
+                  <option value="CA">Canada</option>
+                  <option value="GB">United Kingdom</option>
+                  <option value="DE">Germany</option>
+                  <option value="FR">France</option>
+                  <option value="JP">Japan</option>
+                  <option value="AU">Australia</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="ship-phone">Phone</label>
+                <input type="tel" id="ship-phone" data-testid="ship-phone" placeholder="+1 (555) 123-4567" required />
+              </div>
+            </div>
+          </div>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="diff-billing" data-testid="diff-billing-checkbox" />
+            <label for="diff-billing">Use a different billing address</label>
+          </div>
+
+          <div id="billing-address-area" data-testid="billing-address-area" style="display:none;">
+            <h3 style="margin:16px 0 12px;">Billing Address</h3>
+            <div class="address-form" id="billing-address-form" data-testid="billing-address-form">
+              <div class="form-row full">
+                <div class="form-group">
+                  <label for="bill-name">Full Name</label>
+                  <input type="text" id="bill-name" data-testid="bill-name" />
+                </div>
+              </div>
+              <div class="form-row full">
+                <div class="form-group">
+                  <label for="bill-street">Street Address</label>
+                  <input type="text" id="bill-street" data-testid="bill-street" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="bill-apt">Apt / Suite (optional)</label>
+                  <input type="text" id="bill-apt" data-testid="bill-apt" />
+                </div>
+                <div class="form-group">
+                  <label for="bill-city">City</label>
+                  <input type="text" id="bill-city" data-testid="bill-city" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="bill-state">State</label>
+                  <input type="text" id="bill-state" data-testid="bill-state" />
+                </div>
+                <div class="form-group">
+                  <label for="bill-zip">Zip Code</label>
+                  <input type="text" id="bill-zip" data-testid="bill-zip" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="bill-country">Country</label>
+                  <select id="bill-country" data-testid="bill-country">
+                    <option value="US">United States</option>
+                    <option value="CA">Canada</option>
+                    <option value="GB">United Kingdom</option>
+                    <option value="DE">Germany</option>
+                    <option value="FR">France</option>
+                    <option value="JP">Japan</option>
+                    <option value="AU">Australia</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="bill-phone">Phone</label>
+                  <input type="tel" id="bill-phone" data-testid="bill-phone" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="shipping-methods" id="shipping-methods-area" data-testid="shipping-methods">
+            <h3>Shipping Method</h3>
+            <label class="shipping-option selected" data-testid="shipping-standard">
+              <input type="radio" name="shipping-method" value="standard" data-testid="shipping-standard-radio" checked />
+              <div class="ship-info">
+                <div class="ship-name">Standard Shipping</div>
+                <div class="ship-time">5-7 business days</div>
+              </div>
+              <div class="ship-price">Free</div>
+            </label>
+            <label class="shipping-option" data-testid="shipping-express">
+              <input type="radio" name="shipping-method" value="express" data-testid="shipping-express-radio" />
+              <div class="ship-info">
+                <div class="ship-name">Express Shipping</div>
+                <div class="ship-time">2-3 business days</div>
+              </div>
+              <div class="ship-price">$9.99</div>
+            </label>
+            <label class="shipping-option" data-testid="shipping-overnight">
+              <input type="radio" name="shipping-method" value="overnight" data-testid="shipping-overnight-radio" />
+              <div class="ship-info">
+                <div class="ship-name">Overnight Shipping</div>
+                <div class="ship-time">Next business day</div>
+              </div>
+              <div class="ship-price">$24.99</div>
+            </label>
+          </div>
+
+          <div class="step-nav">
+            <button class="btn btn-outline" id="step2-back" data-testid="step2-back-btn" type="button">Back</button>
+            <button class="btn btn-primary" id="step2-next" data-testid="step2-next-btn" type="button">Continue to Payment</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Payment -->
+        <div class="step-panel" id="step-3" data-testid="step-payment">
+          <h2>Payment</h2>
+
+          <div class="payment-tabs" data-testid="payment-tabs">
+            <button class="payment-tab active" data-testid="tab-credit-card" data-tab="credit-card" type="button">Credit Card</button>
+            <button class="payment-tab" data-testid="tab-paypal" data-tab="paypal" type="button">PayPal</button>
+            <button class="payment-tab" data-testid="tab-apple-pay" data-tab="apple-pay" type="button">Apple Pay</button>
+          </div>
+
+          <!-- Credit Card Panel -->
+          <div class="payment-panel active" id="panel-credit-card" data-testid="panel-credit-card">
+            <div class="card-form">
+              <div class="form-group">
+                <label for="card-number">Card Number</label>
+                <div class="card-number-wrap">
+                  <input type="text" id="card-number" data-testid="card-number" placeholder="XXXX XXXX XXXX XXXX" maxlength="19" autocomplete="cc-number" />
+                  <span class="card-icon" id="card-type-icon" data-testid="card-type-icon"></span>
+                </div>
+              </div>
+              <div class="card-row">
+                <div class="form-group">
+                  <label for="card-expiry">Expiry Date</label>
+                  <input type="text" id="card-expiry" data-testid="card-expiry" placeholder="MM/YY" maxlength="5" autocomplete="cc-exp" />
+                </div>
+                <div class="form-group">
+                  <label for="card-cvv">CVV</label>
+                  <input type="text" id="card-cvv" data-testid="card-cvv" placeholder="123" maxlength="3" autocomplete="cc-csc" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="card-name">Name on Card</label>
+                <input type="text" id="card-name" data-testid="card-name" placeholder="John Doe" autocomplete="cc-name" />
+              </div>
+            </div>
+
+            <div class="checkbox-row">
+              <input type="checkbox" id="billing-same" data-testid="billing-same-checkbox" checked />
+              <label for="billing-same">Billing address same as shipping</label>
+            </div>
+          </div>
+
+          <!-- PayPal Panel -->
+          <div class="payment-panel" id="panel-paypal" data-testid="panel-paypal">
+            <div class="redirect-ui">
+              <div class="redirect-spinner"></div>
+              <p style="font-weight:600;font-size:16px;">Redirecting to PayPal...</p>
+              <p style="color:var(--text-muted);font-size:14px;margin-top:8px;">You will be redirected to PayPal to complete your payment securely.</p>
+            </div>
+          </div>
+
+          <!-- Apple Pay Panel -->
+          <div class="payment-panel" id="panel-apple-pay" data-testid="panel-apple-pay">
+            <div class="redirect-ui">
+              <div class="redirect-spinner"></div>
+              <p style="font-weight:600;font-size:16px;">Redirecting to Apple Pay...</p>
+              <p style="color:var(--text-muted);font-size:14px;margin-top:8px;">You will be redirected to Apple Pay to complete your payment securely.</p>
+            </div>
+          </div>
+
+          <div class="step-nav">
+            <button class="btn btn-outline" id="step3-back" data-testid="step3-back-btn" type="button">Back</button>
+            <button class="btn btn-primary" id="step3-next" data-testid="step3-next-btn" type="button">Place Order</button>
+          </div>
+        </div>
+
+        <!-- Step 4: Confirmation -->
+        <div class="step-panel" id="step-4" data-testid="step-confirmation">
+          <div id="confirmation-content" data-testid="confirmation-content"></div>
+        </div>
+      </div>
+
+      <!-- Order Summary Sidebar -->
+      <aside>
+        <div class="order-summary-sticky" data-testid="order-summary-sticky">
+          <h3>Order Summary</h3>
+          <div class="summary-items" id="summary-items" data-testid="summary-items"></div>
+          <hr class="summary-divider" />
+          <div class="summary-row" data-testid="summary-subtotal">
+            <span>Subtotal</span>
+            <span id="summary-subtotal">$0.00</span>
+          </div>
+          <div class="summary-row" data-testid="summary-shipping">
+            <span>Shipping</span>
+            <span id="summary-shipping">Free</span>
+          </div>
+          <div class="summary-row" id="summary-discount-row" data-testid="summary-discount" style="display:none;">
+            <span class="discount-text">Discount</span>
+            <span class="discount-text" id="summary-discount">-$0.00</span>
+          </div>
+          <div class="summary-row" data-testid="summary-tax">
+            <span>Tax</span>
+            <span id="summary-tax">$0.00</span>
+          </div>
+          <hr class="summary-divider" />
+          <div class="summary-row total" data-testid="summary-total">
+            <span>Total</span>
+            <span id="summary-total">$0.00</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="footer-placeholder"></div>
+
+  <!-- Shared scripts in order -->
+  <script src="shared/config.js"></script>
+  <script src="shared/data.js"></script>
+  <script src="shared/auth.js"></script>
+  <script src="shared/cart.js"></script>
+  <script src="shared/utils.js"></script>
+
+  <script>
+    // ── State ──────────────────────────────────────────
+    let currentStep = 1;
+    let appliedPromo = null;
+    let selectedShipping = 'standard';
+    const shippingCosts = { standard: 0, express: 9.99, overnight: 24.99 };
+    const shippingDays = { standard: '5-7 business days', express: '2-3 business days', overnight: 'Next business day' };
+    const TAX_RATE = 0.08;
+
+    // ── Init ───────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+      // Breadcrumbs
+      const bcArea = document.getElementById('breadcrumbs-area');
+      if (bcArea) {
+        bcArea.innerHTML = renderBreadcrumbs([
+          { label: 'Home', href: 'index.html' },
+          { label: 'Checkout' }
+        ]);
+      }
+
+      // Respect shipping options visibility
+      if (!CONFIG.CHECKOUT.SHIPPING_OPTIONS_VISIBLE) {
+        document.getElementById('shipping-methods-area').style.display = 'none';
+      }
+
+      // Saved addresses if logged in
+      renderSavedAddresses();
+
+      // Initial renders
+      renderCartReview();
+      updateOrderSummary();
+      bindEvents();
+    });
+
+    // ── Cart Review (Step 1) ───────────────────────────
+    function renderCartReview() {
+      const container = document.getElementById('cart-review-items');
+      const cart = getCart();
+
+      if (cart.length === 0) {
+        container.innerHTML = '<div class="empty-cart-msg"><p>Your cart is empty.</p><p><a href="products.html">Continue shopping</a></p></div>';
+        document.getElementById('step1-next').disabled = true;
+        document.getElementById('promo-section').style.display = 'none';
+        return;
+      }
+
+      document.getElementById('step1-next').disabled = false;
+      document.getElementById('promo-section').style.display = '';
+
+      container.innerHTML = cart.map(item => `
+        <div class="cart-review-item" data-testid="cart-review-item-${item.key}">
+          <img src="${item.image}" alt="${item.name}" />
+          <div class="item-details">
+            <div class="item-name">${item.name}</div>
+            ${item.variant ? `<div class="item-variant">${item.variant}</div>` : ''}
+            <div class="qty-controls">
+              <button data-testid="qty-decrease-${item.key}" onclick="changeQty('${item.key}', -1)" aria-label="Decrease quantity">&#8722;</button>
+              <span class="qty-value" data-testid="qty-value-${item.key}">${item.quantity}</span>
+              <button data-testid="qty-increase-${item.key}" onclick="changeQty('${item.key}', 1)" aria-label="Increase quantity">&#43;</button>
+            </div>
+          </div>
+          <div class="item-price" data-testid="item-price-${item.key}">${formatPrice(item.price * item.quantity)}</div>
+          <button class="remove-btn" data-testid="remove-item-${item.key}" onclick="removeItem('${item.key}')">Remove</button>
+        </div>
+      `).join('');
+    }
+
+    function changeQty(key, delta) {
+      const cart = getCart();
+      const item = cart.find(i => i.key === key);
+      if (!item) return;
+      const newQty = item.quantity + delta;
+      if (newQty <= 0) {
+        removeItem(key);
+        return;
+      }
+      updateQuantity(key, newQty);
+      renderCartReview();
+      updateOrderSummary();
+    }
+
+    function removeItem(key) {
+      removeFromCart(key);
+      renderCartReview();
+      updateOrderSummary();
+      showToast('Item removed from cart', 'info');
+    }
+
+    // ── Promo Code ─────────────────────────────────────
+    function handlePromoApply() {
+      const input = document.getElementById('promo-input');
+      const msgEl = document.getElementById('promo-message');
+      const code = input.value.trim();
+
+      if (!code) {
+        msgEl.innerHTML = '<span style="color:var(--danger,#ef4444)">Please enter a promo code.</span>';
+        return;
+      }
+
+      if (!CONFIG.CHECKOUT.ALLOW_PROMO_CODES) {
+        msgEl.innerHTML = '<span style="color:var(--danger,#ef4444)">Promo codes are not available at this time.</span>';
+        return;
+      }
+
+      const result = applyPromoCode(code);
+      if (result.success) {
+        appliedPromo = result;
+        msgEl.innerHTML = `<span style="color:var(--success)">Code "${result.code}" applied!</span>`;
+        input.disabled = true;
+        document.getElementById('promo-apply-btn').textContent = 'Remove';
+        document.getElementById('promo-apply-btn').onclick = handlePromoRemove;
+        showToast('Promo code applied!', 'success');
+      } else {
+        msgEl.innerHTML = `<span style="color:var(--danger,#ef4444)">${result.message}</span>`;
+      }
+      updateOrderSummary();
+    }
+
+    function handlePromoRemove() {
+      appliedPromo = null;
+      const input = document.getElementById('promo-input');
+      input.disabled = false;
+      input.value = '';
+      document.getElementById('promo-message').innerHTML = '';
+      document.getElementById('promo-apply-btn').textContent = 'Apply';
+      document.getElementById('promo-apply-btn').onclick = handlePromoApply;
+      updateOrderSummary();
+      showToast('Promo code removed', 'info');
+    }
+
+    // ── Saved Addresses ────────────────────────────────
+    function renderSavedAddresses() {
+      const area = document.getElementById('saved-addresses-area');
+      if (!isLoggedIn() || !ADDRESSES || ADDRESSES.length === 0) {
+        area.innerHTML = '';
+        return;
+      }
+
+      let html = '<label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px;">Saved Addresses</label>';
+      html += '<select class="saved-addresses-select" id="saved-address-select" data-testid="saved-address-select">';
+      html += '<option value="">Enter a new address</option>';
+      ADDRESSES.forEach(addr => {
+        html += `<option value="${addr.id}" ${addr.isDefault ? 'selected' : ''}>${addr.label} - ${addr.street}, ${addr.city}, ${addr.state} ${addr.zip}</option>`;
+      });
+      html += '</select>';
+      area.innerHTML = html;
+
+      // Pre-fill default
+      const defaultAddr = ADDRESSES.find(a => a.isDefault);
+      if (defaultAddr) fillShippingAddress(defaultAddr);
+
+      document.getElementById('saved-address-select').addEventListener('change', (e) => {
+        const id = parseInt(e.target.value);
+        const addr = ADDRESSES.find(a => a.id === id);
+        if (addr) {
+          fillShippingAddress(addr);
+        } else {
+          clearShippingAddress();
+        }
+      });
+    }
+
+    function fillShippingAddress(addr) {
+      document.getElementById('ship-name').value = addr.name || '';
+      document.getElementById('ship-street').value = addr.street || '';
+      document.getElementById('ship-apt').value = addr.apt || '';
+      document.getElementById('ship-city').value = addr.city || '';
+      document.getElementById('ship-state').value = addr.state || '';
+      document.getElementById('ship-zip').value = addr.zip || '';
+      document.getElementById('ship-country').value = addr.country || 'US';
+      document.getElementById('ship-phone').value = addr.phone || '';
+    }
+
+    function clearShippingAddress() {
+      ['ship-name','ship-street','ship-apt','ship-city','ship-state','ship-zip','ship-phone'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('ship-country').value = 'US';
+    }
+
+    // ── Shipping Method ────────────────────────────────
+    function handleShippingChange(value) {
+      selectedShipping = value;
+      document.querySelectorAll('.shipping-option').forEach(opt => {
+        opt.classList.toggle('selected', opt.querySelector('input').value === value);
+      });
+      updateOrderSummary();
+    }
+
+    // ── Payment Tabs ───────────────────────────────────
+    function switchPaymentTab(tabName) {
+      document.querySelectorAll('.payment-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+      document.querySelectorAll('.payment-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('panel-' + tabName).classList.add('active');
+    }
+
+    // ── Card Formatting ────────────────────────────────
+    function formatCardNumber(e) {
+      let val = e.target.value.replace(/\D/g, '').substring(0, 16);
+      let formatted = val.replace(/(\d{4})(?=\d)/g, '$1 ');
+      e.target.value = formatted;
+
+      // Card type detection
+      const icon = document.getElementById('card-type-icon');
+      if (val.startsWith('4')) {
+        icon.textContent = 'VISA';
+        icon.style.color = '#1a1f71';
+      } else if (val.startsWith('5')) {
+        icon.textContent = 'MC';
+        icon.style.color = '#eb001b';
+      } else {
+        icon.textContent = '';
+      }
+    }
+
+    function formatExpiry(e) {
+      let val = e.target.value.replace(/\D/g, '').substring(0, 4);
+      if (val.length >= 3) {
+        val = val.substring(0, 2) + '/' + val.substring(2);
+      }
+      e.target.value = val;
+    }
+
+    function formatCVV(e) {
+      e.target.value = e.target.value.replace(/\D/g, '').substring(0, 3);
+    }
+
+    // ── Order Summary ──────────────────────────────────
+    function updateOrderSummary() {
+      const cart = getCart();
+      const itemsEl = document.getElementById('summary-items');
+
+      itemsEl.innerHTML = cart.map(item => `
+        <div class="summary-item">
+          <span class="si-name">${item.name}</span>
+          <span class="si-qty">x${item.quantity}</span>
+          <span>${formatPrice(item.price * item.quantity)}</span>
+        </div>
+      `).join('');
+
+      const subtotal = getCartSubtotal();
+      const shipping = shippingCosts[selectedShipping] || 0;
+
+      let discount = 0;
+      if (appliedPromo) {
+        if (appliedPromo.discount === 'free_shipping') {
+          // free shipping promo - discount equals shipping cost
+          discount = shipping;
+        } else if (typeof appliedPromo.discount === 'number') {
+          discount = subtotal * appliedPromo.discount;
+        }
+      }
+
+      const taxable = subtotal - (appliedPromo && typeof appliedPromo.discount === 'number' ? discount : 0);
+      const tax = Math.max(0, taxable) * TAX_RATE;
+      const total = subtotal + shipping - discount + tax;
+
+      document.getElementById('summary-subtotal').textContent = formatPrice(subtotal);
+
+      if (shipping === 0) {
+        document.getElementById('summary-shipping').textContent = 'Free';
+      } else {
+        document.getElementById('summary-shipping').textContent = formatPrice(shipping);
+      }
+
+      const discountRow = document.getElementById('summary-discount-row');
+      if (discount > 0) {
+        discountRow.style.display = '';
+        document.getElementById('summary-discount').textContent = '-' + formatPrice(discount);
+      } else {
+        discountRow.style.display = 'none';
+      }
+
+      document.getElementById('summary-tax').textContent = formatPrice(tax);
+      document.getElementById('summary-total').textContent = formatPrice(total);
+    }
+
+    // ── Step Navigation ────────────────────────────────
+    function goToStep(step) {
+      if (step < 1 || step > 4) return;
+
+      // Validate before advancing
+      if (step > currentStep) {
+        if (currentStep === 1 && !validateStep1()) return;
+        if (currentStep === 2 && !validateStep2()) return;
+        if (currentStep === 3 && step === 4) {
+          submitOrder();
+          return;
+        }
+      }
+
+      currentStep = step;
+
+      // Update panels
+      document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('step-' + step).classList.add('active');
+
+      // Update progress bar
+      document.querySelectorAll('.progress-step').forEach((s, i) => {
+        const stepNum = i + 1;
+        s.classList.remove('active', 'completed');
+        if (stepNum === currentStep) s.classList.add('active');
+        else if (stepNum < currentStep) s.classList.add('completed');
+      });
+      document.querySelectorAll('.progress-connector').forEach((c, i) => {
+        c.classList.toggle('done', i + 1 < currentStep);
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function validateStep1() {
+      const cart = getCart();
+      if (cart.length === 0) {
+        showToast('Your cart is empty.', 'error');
+        return false;
+      }
+      return true;
+    }
+
+    function validateStep2() {
+      const fields = ['ship-name', 'ship-street', 'ship-city', 'ship-state', 'ship-zip', 'ship-phone'];
+      for (const id of fields) {
+        const el = document.getElementById(id);
+        if (!el.value.trim()) {
+          el.focus();
+          el.style.borderColor = 'var(--danger, #ef4444)';
+          showToast('Please fill in all required shipping fields.', 'error');
+          return false;
+        }
+        el.style.borderColor = '';
+      }
+
+      // Validate billing if separate
+      if (document.getElementById('diff-billing').checked) {
+        const billFields = ['bill-name', 'bill-street', 'bill-city', 'bill-state', 'bill-zip'];
+        for (const id of billFields) {
+          const el = document.getElementById(id);
+          if (!el.value.trim()) {
+            el.focus();
+            el.style.borderColor = 'var(--danger, #ef4444)';
+            showToast('Please fill in all required billing fields.', 'error');
+            return false;
+          }
+          el.style.borderColor = '';
+        }
+      }
+      return true;
+    }
+
+    function validateStep3() {
+      const activeTab = document.querySelector('.payment-tab.active').dataset.tab;
+      if (activeTab !== 'credit-card') return true; // PayPal/Apple Pay redirect
+
+      const num = document.getElementById('card-number').value.replace(/\s/g, '');
+      const expiry = document.getElementById('card-expiry').value;
+      const cvv = document.getElementById('card-cvv').value;
+      const name = document.getElementById('card-name').value.trim();
+
+      if (num.length < 13 || num.length > 16) {
+        showToast('Please enter a valid card number.', 'error');
+        document.getElementById('card-number').focus();
+        return false;
+      }
+      if (!/^\d{2}\/\d{2}$/.test(expiry)) {
+        showToast('Please enter a valid expiry date (MM/YY).', 'error');
+        document.getElementById('card-expiry').focus();
+        return false;
+      }
+      if (cvv.length !== 3) {
+        showToast('Please enter a valid 3-digit CVV.', 'error');
+        document.getElementById('card-cvv').focus();
+        return false;
+      }
+      if (!name) {
+        showToast('Please enter the name on your card.', 'error');
+        document.getElementById('card-name').focus();
+        return false;
+      }
+      return true;
+    }
+
+    // ── Submit Order ───────────────────────────────────
+    function submitOrder() {
+      if (!validateStep3()) return;
+
+      // Show loading overlay
+      const overlay = document.createElement('div');
+      overlay.className = 'checkout-loading-overlay';
+      overlay.id = 'checkout-loading';
+      overlay.setAttribute('data-testid', 'checkout-loading');
+      overlay.innerHTML = '<div class="spinner"></div><p>Processing your order...</p>';
+      document.body.appendChild(overlay);
+
+      setTimeout(() => {
+        overlay.remove();
+
+        currentStep = 4;
+        document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+        document.getElementById('step-4').classList.add('active');
+
+        // Update progress
+        document.querySelectorAll('.progress-step').forEach((s, i) => {
+          s.classList.remove('active', 'completed');
+          if (i + 1 === 4) s.classList.add('active');
+          else s.classList.add('completed');
+        });
+        document.querySelectorAll('.progress-connector').forEach(c => c.classList.add('done'));
+
+        renderConfirmation();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, CONFIG.CHECKOUT.FAKE_DELAY_MS);
+    }
+
+    // ── Confirmation (Step 4) ──────────────────────────
+    function renderConfirmation() {
+      const container = document.getElementById('confirmation-content');
+      const result = CONFIG.CHECKOUT.RESULT;
+
+      if (result === 'success') {
+        const orderNum = generateOrderNumber();
+        const shipDays = shippingDays[selectedShipping] || '5-7 business days';
+
+        // Estimate delivery date
+        const daysMap = { standard: 7, express: 3, overnight: 1 };
+        const estDate = new Date();
+        estDate.setDate(estDate.getDate() + (daysMap[selectedShipping] || 7));
+        const estDelivery = estDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+        const subtotal = getCartSubtotal();
+        const shipping = shippingCosts[selectedShipping] || 0;
+        let discount = 0;
+        if (appliedPromo) {
+          discount = appliedPromo.discount === 'free_shipping' ? shipping : (typeof appliedPromo.discount === 'number' ? subtotal * appliedPromo.discount : 0);
+        }
+        const taxable = subtotal - (appliedPromo && typeof appliedPromo.discount === 'number' ? discount : 0);
+        const tax = Math.max(0, taxable) * TAX_RATE;
+        const total = subtotal + shipping - discount + tax;
+
+        container.innerHTML = `
+          <div class="confirmation-panel">
+            <div class="success-animation" data-testid="success-animation">
+              <div class="success-checkmark" data-testid="success-checkmark">
+                <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </div>
+            </div>
+            <h2 style="color:var(--success);">Order Placed Successfully!</h2>
+            <p style="color:var(--text-muted);margin-top:8px;">Thank you for your purchase.</p>
+            <div class="confirmation-details" data-testid="confirmation-details">
+              <div class="detail-row">
+                <span class="detail-label">Order Number</span>
+                <span class="detail-value" data-testid="order-number">${orderNum}</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">Estimated Delivery</span>
+                <span class="detail-value" data-testid="estimated-delivery">${estDelivery}</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">Shipping</span>
+                <span class="detail-value">${shipping === 0 ? 'Free' : formatPrice(shipping)} (${shipDays})</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">Total</span>
+                <span class="detail-value" data-testid="confirmation-total">${formatPrice(total)}</span>
+              </div>
+            </div>
+            <div style="margin-top:24px;">
+              <a href="products.html" class="btn btn-primary" data-testid="continue-shopping-btn">Continue Shopping</a>
+            </div>
+          </div>
+        `;
+
+        clearCart();
+        updateOrderSummary();
+
+      } else if (result === 'payment_error') {
+        container.innerHTML = `
+          <div class="error-panel" data-testid="error-panel-payment">
+            <div class="error-icon" data-testid="error-icon">&#10007;</div>
+            <h2>Payment Failed</h2>
+            <p data-testid="error-message">Payment declined. Please try another card.</p>
+            <div style="margin-top:24px;">
+              <button class="btn btn-primary" data-testid="try-again-btn" onclick="goToStep(3)">Try Again</button>
+            </div>
+          </div>
+        `;
+
+      } else if (result === 'timeout') {
+        container.innerHTML = `
+          <div class="error-panel" data-testid="error-panel-timeout">
+            <div class="error-icon" data-testid="error-icon">&#8987;</div>
+            <h2>Connection Error</h2>
+            <p data-testid="error-message">Connection timed out. Please try again.</p>
+            <div style="margin-top:24px;">
+              <button class="btn btn-primary" data-testid="try-again-btn" onclick="goToStep(3)">Try Again</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // ── Bind Events ────────────────────────────────────
+    function bindEvents() {
+      // Promo
+      document.getElementById('promo-apply-btn').addEventListener('click', handlePromoApply);
+      document.getElementById('promo-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); handlePromoApply(); }
+      });
+
+      // Step navigation
+      document.getElementById('step1-next').addEventListener('click', () => goToStep(2));
+      document.getElementById('step2-back').addEventListener('click', () => goToStep(1));
+      document.getElementById('step2-next').addEventListener('click', () => goToStep(3));
+      document.getElementById('step3-back').addEventListener('click', () => goToStep(2));
+      document.getElementById('step3-next').addEventListener('click', () => goToStep(4));
+
+      // Shipping method radios
+      document.querySelectorAll('input[name="shipping-method"]').forEach(radio => {
+        radio.addEventListener('change', (e) => handleShippingChange(e.target.value));
+      });
+
+      // Different billing checkbox
+      document.getElementById('diff-billing').addEventListener('change', (e) => {
+        document.getElementById('billing-address-area').style.display = e.target.checked ? '' : 'none';
+      });
+
+      // Payment tabs
+      document.querySelectorAll('.payment-tab').forEach(tab => {
+        tab.addEventListener('click', () => switchPaymentTab(tab.dataset.tab));
+      });
+
+      // Card formatting
+      document.getElementById('card-number').addEventListener('input', formatCardNumber);
+      document.getElementById('card-expiry').addEventListener('input', formatExpiry);
+      document.getElementById('card-cvv').addEventListener('input', formatCVV);
+    }
+  </script>
+</body>
+</html>

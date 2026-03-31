@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard - ShopDemo</title>
+  <link rel="stylesheet" href="shared/styles.css" />
+  <style>
+    .dashboard-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 32px;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--card-bg, #fff);
+      border: 1px solid var(--border, #e5e7eb);
+      border-radius: 12px;
+      padding: 24px 0;
+      height: fit-content;
+      position: sticky;
+      top: 90px;
+    }
+    .sidebar-header {
+      padding: 0 20px 20px;
+      border-bottom: 1px solid var(--border, #e5e7eb);
+      margin-bottom: 8px;
+    }
+    .sidebar-header .user-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sidebar-header .avatar-lg {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--primary, #6366f1);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .sidebar-header .user-name {
+      font-weight: 600;
+      font-size: 1rem;
+    }
+    .sidebar-header .user-role {
+      font-size: 0.8rem;
+      color: var(--text-muted, #6b7280);
+      text-transform: capitalize;
+    }
+    .sidebar-nav {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .sidebar-nav li {
+      position: relative;
+    }
+    .sidebar-nav li a,
+    .sidebar-nav li button {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 12px 20px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9375rem;
+      color: var(--text, #1f2937);
+      text-decoration: none;
+      transition: background 0.15s, color 0.15s;
+      text-align: left;
+    }
+    .sidebar-nav li a:hover,
+    .sidebar-nav li button:hover {
+      background: var(--surface, #f3f4f6);
+    }
+    .sidebar-nav li.active a,
+    .sidebar-nav li.active button {
+      background: var(--primary-bg, #eef2ff);
+      color: var(--primary, #6366f1);
+      font-weight: 600;
+      border-right: 3px solid var(--primary, #6366f1);
+    }
+    .sidebar-nav li .nav-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sidebar-badge {
+      background: var(--danger, #dc2626);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 10px;
+      margin-left: auto;
+    }
+
+    /* Main content */
+    .dashboard-main {
+      min-width: 0;
+    }
+    .dashboard-tab {
+      display: none;
+    }
+    .dashboard-tab.active {
+      display: block;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .section-header h2 {
+      font-size: 1.5rem;
+      margin: 0;
+    }
+
+    /* Stat cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .stat-card {
+      background: var(--card-bg, #fff);
+      border: 1px solid var(--border, #e5e7eb);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .stat-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .stat-icon.blue { background: #dbeafe; color: #2563eb; }
+    .stat-icon.green { background: #dcfce7; color: #16a34a; }
+    .stat-icon.purple { background: #ede9fe; color: #7c3aed; }
+    .stat-icon.amber { background: #fef3c7; color: #d97706; }
+    .stat-info h3 {
+      font-size: 0.8rem;
+      color: var(--text-muted, #6b7280);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 0 0 4px;
+      font-weight: 500;
+    }
+    .stat-info .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    /* Data table */
+    .table-wrapper {
+      background: var(--card-bg, #fff);
+      border: 1px solid var(--border, #e5e7eb);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 32px;
+    }
+    .table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border, #e5e7eb);
+    }
+    .table-header h3 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .data-table th {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted, #6b7280);
+      border-bottom: 1px solid var(--border, #e5e7eb);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .data-table th:hover {
+      color: var(--text, #1f2937);
+    }
+    .data-table th .sort-icon {
+      display: inline-block;
+      margin-left: 4px;
+      opacity: 0.4;
+    }
+    .data-table th.sort-asc .sort-icon,
+    .data-table th.sort-desc .sort-icon {
+      opacity: 1;
+    }
+    .data-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border, #e5e7eb);
+      font-size: 0.9375rem;
+    }
+    .data-table tr:last-child td {
+      border-bottom: none;
+    }
+    .data-table tr:hover td {
+      background: var(--surface, #f9fafb);
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+    .status-delivered { background: #dcfce7; color: #166534; }
+    .status-shipped { background: #dbeafe; color: #1e40af; }
+    .status-processing { background: #fef3c7; color: #92400e; }
+    .status-pending { background: #f3f4f6; color: #4b5563; }
+    .status-cancelled { background: #fef2f2; color: #991b1b; }
+    .status-refunded { background: #ede9fe; color: #5b21b6; }
+
+    /* Quick actions */
+    .quick-actions {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+    .quick-actions .btn {
+      flex: 1;
+      min-width: 150px;
+    }
+
+    /* Activity feed */
+    .activity-feed {
+      background: var(--card-bg, #fff);
+      border: 1px solid var(--border, #e5e7eb);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .activity-feed-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border, #e5e7eb);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .activity-feed-header h3 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+    .activity-list {
+      max-height: 380px;
+      overflow-y: auto;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .activity-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border, #e5e7eb);
+      transition: background 0.15s;
+    }
+    .activity-item:last-child {
+      border-bottom: none;
+    }
+    .activity-item:hover {
+      background: var(--surface, #f9fafb);
+    }
+    .activity-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 1rem;
+    }
+    .activity-icon.order { background: #dbeafe; color: #2563eb; }
+    .activity-icon.points { background: #fef3c7; color: #d97706; }
+    .activity-icon.promo { background: #dcfce7; color: #16a34a; }
+    .activity-icon.wishlist { background: #fce7f3; color: #db2777; }
+    .activity-icon.review { background: #ede9fe; color: #7c3aed; }
+    .activity-icon.account { background: #f3f4f6; color: #4b5563; }
+    .activity-message {
+      flex: 1;
+      font-size: 0.9375rem;
+    }
+    .activity-time {
+      font-size: 0.8rem;
+      color: var(--text-muted, #6b7280);
+      margin-top: 2px;
+    }
+
+    /* Wishlist tab */
+    .wishlist-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 20px;
+    }
+    .wishlist-card {
+      background: var(--card-bg, #fff);
+      border: 1px solid var(--border, #e5e7eb);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: box-shadow 0.2s;
+    }
+    .wishlist-card:hover {
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+    .wishlist-card img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      display: block;
+    }
+    .wishlist-card-body {
+      padding: 16px;
+    }
+    .wishlist-card-body h4 {
+      margin: 0 0 4px;
+      font-size: 1rem;
+    }
+    .wishlist-card-body .price {
+      font-weight: 700;
+      color: var(--primary, #6366f1);
+      margin-bottom: 12px;
+    }
+    .wishlist-card-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .wishlist-card-actions .btn {
+      flex: 1;
+      font-size: 0.8125rem;
+    }
+
+    /* Settings tab */
+    .settings-section {
+      background: var(--card-bg, #fff);
+      border: 1px solid var(--border, #e5e7eb);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .settings-section h3 {
+      margin: 0 0 16px;
+      font-size: 1.1rem;
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border, #e5e7eb);
+    }
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+    .setting-label {
+      font-size: 0.9375rem;
+    }
+    .setting-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted, #6b7280);
+      margin-top: 2px;
+    }
+    .toggle-switch {
+      position: relative;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+    .toggle-switch input {
+      display: none;
+    }
+    .toggle-slider {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: var(--border, #d1d5db);
+      border-radius: 26px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    .toggle-switch input:checked + .toggle-slider {
+      background: var(--primary, #6366f1);
+    }
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(22px);
+    }
+    .settings-select {
+      padding: 8px 12px;
+      border: 1px solid var(--border, #e5e7eb);
+      border-radius: 8px;
+      font-size: 0.9375rem;
+      background: var(--card-bg, #fff);
+      color: var(--text, #1f2937);
+      cursor: pointer;
+    }
+
+    /* Notifications tab */
+    .notification-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .notification-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 16px 20px;
+      background: var(--card-bg, #fff);
+      border: 1px solid var(--border, #e5e7eb);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      transition: background 0.15s;
+    }
+    .notification-item.unread {
+      background: var(--primary-bg, #eef2ff);
+      border-color: var(--primary, #6366f1);
+    }
+    .notification-item .notif-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary, #6366f1);
+      flex-shrink: 0;
+      margin-top: 6px;
+    }
+    .notification-item.read .notif-dot {
+      background: var(--border, #d1d5db);
+    }
+    .notification-content {
+      flex: 1;
+    }
+    .notification-content .notif-message {
+      font-size: 0.9375rem;
+      margin-bottom: 4px;
+    }
+    .notification-content .notif-time {
+      font-size: 0.8rem;
+      color: var(--text-muted, #6b7280);
+    }
+    .notif-actions {
+      flex-shrink: 0;
+    }
+
+    /* Admin edit button */
+    .admin-edit-btn {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      background: var(--surface, #f3f4f6);
+      border: 1px solid var(--border, #e5e7eb);
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--text-muted, #6b7280);
+      transition: background 0.15s;
+    }
+    .admin-edit-btn:hover {
+      background: var(--border, #e5e7eb);
+      color: var(--text, #1f2937);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .dashboard-layout {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .sidebar {
+        position: static;
+      }
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .data-table {
+        font-size: 0.85rem;
+      }
+      .data-table th,
+      .data-table td {
+        padding: 10px 12px;
+      }
+    }
+    @media (max-width: 480px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .quick-actions {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="header-placeholder"></div>
+
+  <main>
+    <div class="dashboard-layout" data-testid="dashboard-layout">
+
+      <!-- Sidebar -->
+      <aside class="sidebar" data-testid="sidebar">
+        <div class="sidebar-header" id="sidebar-user-info"></div>
+        <ul class="sidebar-nav" data-testid="sidebar-nav">
+          <li class="active" data-tab="overview">
+            <button data-testid="sidebar-overview">
+              <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>
+              Overview
+            </button>
+          </li>
+          <li data-tab="link">
+            <a href="orders.html" data-testid="sidebar-orders">
+              <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+              Orders
+            </a>
+          </li>
+          <li data-tab="wishlist">
+            <button data-testid="sidebar-wishlist">
+              <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
+              Wishlist
+            </button>
+          </li>
+          <li data-tab="link">
+            <a href="profile.html" data-testid="sidebar-profile">
+              <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+              Profile
+            </a>
+          </li>
+          <li data-tab="settings">
+            <button data-testid="sidebar-settings">
+              <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+              Settings
+            </button>
+          </li>
+          <li data-tab="notifications">
+            <button data-testid="sidebar-notifications">
+              <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+              Notifications
+              <span class="sidebar-badge" data-testid="notification-count-badge"></span>
+            </button>
+          </li>
+        </ul>
+      </aside>
+
+      <!-- Main Content Area -->
+      <div class="dashboard-main">
+
+        <!-- Breadcrumbs -->
+        <div id="breadcrumb-container" data-testid="breadcrumb-container"></div>
+
+        <!-- Overview Tab -->
+        <div class="dashboard-tab active" id="tab-overview" data-testid="tab-overview">
+          <div class="section-header">
+            <h2>Overview</h2>
+            <span id="admin-edit-overview"></span>
+          </div>
+
+          <div class="stats-grid" data-testid="stats-grid">
+            <div class="stat-card" data-testid="stat-total-orders">
+              <div class="stat-icon blue">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+              </div>
+              <div class="stat-info">
+                <h3>Total Orders</h3>
+                <p class="stat-value" id="stat-orders-count">0</p>
+              </div>
+            </div>
+            <div class="stat-card" data-testid="stat-total-spent">
+              <div class="stat-icon green">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              </div>
+              <div class="stat-info">
+                <h3>Total Spent</h3>
+                <p class="stat-value" id="stat-total-spent">$0.00</p>
+              </div>
+            </div>
+            <div class="stat-card" data-testid="stat-wishlist-items">
+              <div class="stat-icon purple">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              </div>
+              <div class="stat-info">
+                <h3>Wishlist Items</h3>
+                <p class="stat-value" id="stat-wishlist-count">4</p>
+              </div>
+            </div>
+            <div class="stat-card" data-testid="stat-loyalty-points">
+              <div class="stat-icon amber">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
+              </div>
+              <div class="stat-info">
+                <h3>Loyalty Points</h3>
+                <p class="stat-value" id="stat-loyalty-points">1,247</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Orders Table -->
+          <div class="table-wrapper" data-testid="recent-orders-section">
+            <div class="table-header">
+              <h3>Recent Orders</h3>
+              <span id="admin-edit-orders"></span>
+            </div>
+            <table class="data-table" data-testid="recent-orders-table">
+              <thead>
+                <tr>
+                  <th data-sort="id" data-testid="sort-order">Order # <span class="sort-icon">&#8597;</span></th>
+                  <th data-sort="date" data-testid="sort-date">Date <span class="sort-icon">&#8597;</span></th>
+                  <th data-sort="items" data-testid="sort-items">Items <span class="sort-icon">&#8597;</span></th>
+                  <th data-sort="total" data-testid="sort-total">Total <span class="sort-icon">&#8597;</span></th>
+                  <th data-sort="status" data-testid="sort-status">Status <span class="sort-icon">&#8597;</span></th>
+                </tr>
+              </thead>
+              <tbody id="orders-table-body" data-testid="orders-table-body"></tbody>
+            </table>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="quick-actions" data-testid="quick-actions">
+            <button class="btn btn-outline" data-testid="action-track-order" onclick="window.location.href='orders.html'">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:6px"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              Track Order
+            </button>
+            <button class="btn btn-outline" data-testid="action-browse-products" onclick="window.location.href='products.html'">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:6px"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              Browse Products
+            </button>
+            <button class="btn btn-outline" data-testid="action-view-profile" onclick="window.location.href='profile.html'">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:6px"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              View Profile
+            </button>
+          </div>
+
+          <!-- Activity Feed -->
+          <div class="activity-feed" data-testid="activity-feed">
+            <div class="activity-feed-header">
+              <h3>Recent Activity</h3>
+              <span id="admin-edit-activity"></span>
+            </div>
+            <ul class="activity-list" id="activity-list" data-testid="activity-list"></ul>
+          </div>
+        </div>
+
+        <!-- Wishlist Tab -->
+        <div class="dashboard-tab" id="tab-wishlist" data-testid="tab-wishlist">
+          <div class="section-header">
+            <h2>My Wishlist</h2>
+            <span id="admin-edit-wishlist"></span>
+          </div>
+          <div class="wishlist-grid" id="wishlist-grid" data-testid="wishlist-grid"></div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div class="dashboard-tab" id="tab-settings" data-testid="tab-settings">
+          <div class="section-header">
+            <h2>Settings</h2>
+            <span id="admin-edit-settings"></span>
+          </div>
+
+          <div class="settings-section" data-testid="settings-appearance">
+            <h3>Appearance</h3>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Dark Mode</div>
+                <div class="setting-desc">Switch between light and dark themes</div>
+              </div>
+              <label class="toggle-switch" data-testid="toggle-theme">
+                <input type="checkbox" id="theme-toggle" data-testid="theme-toggle-input" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="settings-section" data-testid="settings-language">
+            <h3>Language</h3>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Display Language</div>
+                <div class="setting-desc">Choose your preferred language</div>
+              </div>
+              <select class="settings-select" id="language-select" data-testid="language-select">
+                <option value="en" selected>English</option>
+                <option value="es">Espa&ntilde;ol</option>
+                <option value="fr">Fran&ccedil;ais</option>
+                <option value="de">Deutsch</option>
+                <option value="ja">Japanese</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="settings-section" data-testid="settings-notifications">
+            <h3>Notification Preferences</h3>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Order Updates</div>
+                <div class="setting-desc">Receive notifications about your orders</div>
+              </div>
+              <label class="toggle-switch" data-testid="toggle-order-notifs">
+                <input type="checkbox" checked data-testid="toggle-order-notifs-input" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Promotions</div>
+                <div class="setting-desc">Get notified about deals and discounts</div>
+              </div>
+              <label class="toggle-switch" data-testid="toggle-promo-notifs">
+                <input type="checkbox" checked data-testid="toggle-promo-notifs-input" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Wishlist Alerts</div>
+                <div class="setting-desc">Get notified about price drops and restocks</div>
+              </div>
+              <label class="toggle-switch" data-testid="toggle-wishlist-notifs">
+                <input type="checkbox" checked data-testid="toggle-wishlist-notifs-input" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notifications Tab -->
+        <div class="dashboard-tab" id="tab-notifications" data-testid="tab-notifications">
+          <div class="section-header">
+            <h2>Notifications</h2>
+            <button class="btn btn-sm btn-outline" id="mark-all-read-btn" data-testid="mark-all-read">Mark All as Read</button>
+          </div>
+          <ul class="notification-list" id="notification-list" data-testid="notification-list"></ul>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="shared/config.js"></script>
+  <script src="shared/data.js"></script>
+  <script src="shared/auth.js"></script>
+  <script src="shared/cart.js"></script>
+  <script src="shared/utils.js"></script>
+
+  <script>
+    (function () {
+      // Auth check
+      if (CONFIG.DASHBOARD.REQUIRES_AUTH) {
+        requireAuth();
+      }
+
+      var user = getCurrentUser();
+
+      // Render breadcrumbs
+      var breadcrumbEl = document.getElementById('breadcrumb-container');
+      if (breadcrumbEl) {
+        breadcrumbEl.innerHTML = renderBreadcrumbs([
+          { label: 'Home', href: 'index.html' },
+          { label: 'Dashboard' }
+        ]);
+      }
+
+      // Sidebar user info
+      var sidebarUserInfo = document.getElementById('sidebar-user-info');
+      if (sidebarUserInfo && user) {
+        sidebarUserInfo.innerHTML =
+          '<div class="user-info">' +
+            '<div class="avatar-lg">' + (user.username || 'U')[0].toUpperCase() + '</div>' +
+            '<div>' +
+              '<div class="user-name">' + (user.username || 'User') + '</div>' +
+              '<div class="user-role">' + (user.role || 'user') + '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      // Notification count badge
+      var notifBadge = document.querySelector('[data-testid="notification-count-badge"]');
+      if (notifBadge) {
+        notifBadge.textContent = CONFIG.DASHBOARD.NOTIFICATION_COUNT;
+        if (CONFIG.DASHBOARD.NOTIFICATION_COUNT <= 0) {
+          notifBadge.style.display = 'none';
+        }
+      }
+
+      // ─── Tab Switching ───────────────────────────────
+      var sidebarItems = document.querySelectorAll('.sidebar-nav li');
+      var tabs = document.querySelectorAll('.dashboard-tab');
+
+      sidebarItems.forEach(function (item) {
+        var tabName = item.getAttribute('data-tab');
+        if (tabName === 'link') return; // external links, skip
+
+        var btn = item.querySelector('button');
+        if (!btn) return;
+
+        btn.addEventListener('click', function () {
+          // Deactivate all
+          sidebarItems.forEach(function (si) { si.classList.remove('active'); });
+          tabs.forEach(function (t) { t.classList.remove('active'); });
+
+          // Activate clicked
+          item.classList.add('active');
+          var targetTab = document.getElementById('tab-' + tabName);
+          if (targetTab) targetTab.classList.add('active');
+        });
+      });
+
+      // ─── Overview Stats ──────────────────────────────
+      var ordersCount = ORDERS.length;
+      var totalSpent = ORDERS.reduce(function (sum, o) { return sum + o.total; }, 0);
+
+      document.getElementById('stat-orders-count').textContent = ordersCount;
+      document.getElementById('stat-total-spent').textContent = formatPrice(totalSpent);
+      document.getElementById('stat-wishlist-count').textContent = '4';
+      document.getElementById('stat-loyalty-points').textContent = '1,247';
+
+      // ─── Recent Orders Table ─────────────────────────
+      var recentOrders = ORDERS.slice().sort(function (a, b) {
+        return new Date(b.date) - new Date(a.date);
+      }).slice(0, 5);
+      var currentSort = { col: null, asc: true };
+
+      function renderOrdersTable(orders) {
+        var tbody = document.getElementById('orders-table-body');
+        tbody.innerHTML = orders.map(function (order) {
+          var itemCount = order.items.reduce(function (s, i) { return s + i.quantity; }, 0);
+          return '<tr data-testid="order-row-' + order.id + '">' +
+            '<td><strong>' + order.id + '</strong></td>' +
+            '<td>' + formatDate(order.date) + '</td>' +
+            '<td>' + itemCount + ' item' + (itemCount !== 1 ? 's' : '') + '</td>' +
+            '<td>' + formatPrice(order.total) + '</td>' +
+            '<td><span class="status-badge status-' + order.status + '">' + order.status + '</span></td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      renderOrdersTable(recentOrders);
+
+      // Sortable columns
+      document.querySelectorAll('.data-table th[data-sort]').forEach(function (th) {
+        th.addEventListener('click', function () {
+          var col = th.getAttribute('data-sort');
+          var asc = (currentSort.col === col) ? !currentSort.asc : true;
+          currentSort = { col: col, asc: asc };
+
+          // Update header classes
+          document.querySelectorAll('.data-table th').forEach(function (h) {
+            h.classList.remove('sort-asc', 'sort-desc');
+          });
+          th.classList.add(asc ? 'sort-asc' : 'sort-desc');
+
+          recentOrders.sort(function (a, b) {
+            var valA, valB;
+            switch (col) {
+              case 'id': valA = a.id; valB = b.id; break;
+              case 'date': valA = new Date(a.date).getTime(); valB = new Date(b.date).getTime(); break;
+              case 'items':
+                valA = a.items.reduce(function (s, i) { return s + i.quantity; }, 0);
+                valB = b.items.reduce(function (s, i) { return s + i.quantity; }, 0);
+                break;
+              case 'total': valA = a.total; valB = b.total; break;
+              case 'status': valA = a.status; valB = b.status; break;
+              default: valA = ''; valB = '';
+            }
+            if (valA < valB) return asc ? -1 : 1;
+            if (valA > valB) return asc ? 1 : -1;
+            return 0;
+          });
+
+          renderOrdersTable(recentOrders);
+        });
+      });
+
+      // ─── Activity Feed ───────────────────────────────
+      var iconMap = {
+        'package': '&#128230;',
+        'star': '&#11088;',
+        'tag': '&#127991;',
+        'heart': '&#10084;',
+        'thumbs-up': '&#128077;',
+        'refresh': '&#128260;',
+        'shield': '&#128737;',
+        'x-circle': '&#10060;',
+        'zap': '&#9889;'
+      };
+
+      var activityList = document.getElementById('activity-list');
+      activityList.innerHTML = ACTIVITY_FEED.map(function (item, index) {
+        return '<li class="activity-item" data-testid="activity-item-' + index + '">' +
+          '<div class="activity-icon ' + item.type + '">' + (iconMap[item.icon] || '&#9679;') + '</div>' +
+          '<div class="activity-message">' +
+            '<div>' + item.message + '</div>' +
+            '<div class="activity-time">' + item.time + '</div>' +
+          '</div>' +
+        '</li>';
+      }).join('');
+
+      // ─── Wishlist Tab ────────────────────────────────
+      var wishlistProducts = PRODUCTS.slice(0, 4);
+      var wishlistGrid = document.getElementById('wishlist-grid');
+
+      function renderWishlist() {
+        wishlistGrid.innerHTML = wishlistProducts.map(function (p, i) {
+          return '<div class="wishlist-card" data-testid="wishlist-card-' + p.id + '">' +
+            '<img src="' + p.images[0] + '" alt="' + p.name + '" />' +
+            '<div class="wishlist-card-body">' +
+              '<h4>' + p.name + '</h4>' +
+              '<div class="price">' + formatPrice(p.price) + '</div>' +
+              '<div class="wishlist-card-actions">' +
+                '<button class="btn btn-sm btn-outline" data-testid="wishlist-remove-' + p.id + '" onclick="removeFromWishlist(' + i + ')">Remove</button>' +
+                '<button class="btn btn-sm btn-primary" data-testid="wishlist-add-to-cart-' + p.id + '" onclick="addWishlistToCart(' + p.id + ')">Add to Cart</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      renderWishlist();
+
+      window.removeFromWishlist = function (index) {
+        wishlistProducts.splice(index, 1);
+        renderWishlist();
+        showToast('Item removed from wishlist', 'info');
+      };
+
+      window.addWishlistToCart = function (productId) {
+        var product = PRODUCTS.find(function (p) { return p.id === productId; });
+        if (product) {
+          addToCart(product);
+          showToast(product.name + ' added to cart', 'success');
+        }
+      };
+
+      // ─── Settings Tab ────────────────────────────────
+      var themeToggle = document.getElementById('theme-toggle');
+      themeToggle.addEventListener('change', function () {
+        if (themeToggle.checked) {
+          document.body.classList.add('dark-mode');
+          localStorage.setItem('shopDemo_theme', 'dark');
+          showToast('Dark mode enabled', 'info');
+        } else {
+          document.body.classList.remove('dark-mode');
+          localStorage.setItem('shopDemo_theme', 'light');
+          showToast('Light mode enabled', 'info');
+        }
+      });
+
+      // Restore theme preference
+      if (localStorage.getItem('shopDemo_theme') === 'dark') {
+        themeToggle.checked = true;
+        document.body.classList.add('dark-mode');
+      }
+
+      var languageSelect = document.getElementById('language-select');
+      languageSelect.addEventListener('change', function () {
+        showToast('Language changed to ' + languageSelect.options[languageSelect.selectedIndex].text + ' (demo only)', 'info');
+      });
+
+      // Notification preference toggles
+      document.querySelectorAll('[data-testid^="toggle-"][data-testid$="-notifs-input"]').forEach(function (toggle) {
+        toggle.addEventListener('change', function () {
+          var label = toggle.closest('.setting-row').querySelector('.setting-label').textContent;
+          showToast(label + ' notifications ' + (toggle.checked ? 'enabled' : 'disabled'), 'info');
+        });
+      });
+
+      // ─── Notifications Tab ───────────────────────────
+      var notifications = ACTIVITY_FEED.map(function (item, index) {
+        return {
+          id: index,
+          message: item.message,
+          time: item.time,
+          type: item.type,
+          icon: item.icon,
+          read: index >= CONFIG.DASHBOARD.NOTIFICATION_COUNT
+        };
+      });
+
+      function renderNotifications() {
+        var notifList = document.getElementById('notification-list');
+        notifList.innerHTML = notifications.map(function (n) {
+          var stateClass = n.read ? 'read' : 'unread';
+          return '<li class="notification-item ' + stateClass + '" data-testid="notification-' + n.id + '">' +
+            '<span class="notif-dot"></span>' +
+            '<div class="notification-content">' +
+              '<div class="notif-message">' + n.message + '</div>' +
+              '<div class="notif-time">' + n.time + '</div>' +
+            '</div>' +
+            '<div class="notif-actions">' +
+              (n.read
+                ? '<span style="font-size:0.8rem;color:var(--text-muted)">Read</span>'
+                : '<button class="btn btn-sm btn-outline" data-testid="mark-read-' + n.id + '" onclick="markAsRead(' + n.id + ')">Mark as Read</button>') +
+            '</div>' +
+          '</li>';
+        }).join('');
+      }
+
+      renderNotifications();
+
+      window.markAsRead = function (id) {
+        var n = notifications.find(function (item) { return item.id === id; });
+        if (n) {
+          n.read = true;
+          renderNotifications();
+          showToast('Notification marked as read', 'info');
+        }
+      };
+
+      document.getElementById('mark-all-read-btn').addEventListener('click', function () {
+        notifications.forEach(function (n) { n.read = true; });
+        renderNotifications();
+        showToast('All notifications marked as read', 'success');
+      });
+
+      // ─── Admin Features ──────────────────────────────
+      if (user && user.role === 'admin') {
+        var adminSections = [
+          { id: 'admin-edit-overview', label: 'Edit Overview' },
+          { id: 'admin-edit-orders', label: 'Edit Orders' },
+          { id: 'admin-edit-activity', label: 'Edit Activity' },
+          { id: 'admin-edit-wishlist', label: 'Edit Wishlist' },
+          { id: 'admin-edit-settings', label: 'Edit Settings' }
+        ];
+
+        adminSections.forEach(function (section) {
+          var el = document.getElementById(section.id);
+          if (el) {
+            el.innerHTML = '<button class="admin-edit-btn" data-testid="' + section.id + '-btn" onclick="showToast(\'' + section.label + ' - admin action (demo)\', \'info\')">' +
+              '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
+              'Edit</button>';
+          }
+        });
+      }
+
+    })();
+  </script>
+</body>
+</html>

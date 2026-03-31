@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="ShopDemo — Your one-stop shop for the best deals on electronics, clothing, books, and more." />
+  <title>ShopDemo — Shop the Best Deals</title>
+  <link rel="stylesheet" href="shared/styles.css" />
+  <style>
+    /* ─── Hero Section ─────────────────────────────── */
+    .hero {
+      background: linear-gradient(135deg, var(--primary) 0%, #818cf8 50%, #a78bfa 100%);
+      color: #fff;
+      padding: 80px 0;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+      animation: heroPulse 8s ease-in-out infinite;
+    }
+    @keyframes heroPulse {
+      0%, 100% { transform: scale(1); opacity: 0.5; }
+      50% { transform: scale(1.1); opacity: 1; }
+    }
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    .hero h1 {
+      font-size: 3rem;
+      font-weight: 800;
+      margin-bottom: 16px;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+    .hero p {
+      font-size: 1.25rem;
+      opacity: 0.9;
+      margin-bottom: 32px;
+      line-height: 1.6;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .hero .btn-primary {
+      background: #fff;
+      color: var(--primary);
+      font-size: 1.0625rem;
+      padding: 14px 32px;
+    }
+    .hero .btn-primary:hover { background: #f1f5f9; }
+    .hero .btn-outline {
+      border-color: rgba(255,255,255,0.4);
+      color: #fff;
+      font-size: 1.0625rem;
+      padding: 14px 32px;
+    }
+    .hero .btn-outline:hover { border-color: #fff; background: rgba(255,255,255,0.1); color: #fff; }
+
+    /* ─── Section Styling ──────────────────────────── */
+    .section { padding: 64px 0; }
+    .section-header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .section-header h2 {
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+    .section-header p {
+      color: var(--text-muted);
+      font-size: 1.0625rem;
+    }
+    .section-alt {
+      background: var(--surface);
+    }
+
+    /* ─── Flash Sale ───────────────────────────────── */
+    .flash-sale {
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #fff;
+      padding: 48px 0;
+    }
+    .flash-sale-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      gap: 40px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .flash-sale-info {
+      flex: 1;
+      min-width: 280px;
+    }
+    .flash-sale-info h2 {
+      font-size: 1.75rem;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .flash-sale-info h2 .flash-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      background: var(--warning);
+      border-radius: 50%;
+      font-size: 1rem;
+    }
+    .flash-sale-info p { opacity: 0.8; margin-bottom: 16px; }
+    .countdown {
+      display: flex;
+      gap: 12px;
+    }
+    .countdown-block {
+      text-align: center;
+      background: rgba(255,255,255,0.1);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      min-width: 64px;
+    }
+    .countdown-block .num {
+      font-size: 1.75rem;
+      font-weight: 800;
+      line-height: 1;
+      display: block;
+    }
+    .countdown-block .label {
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.7;
+      margin-top: 4px;
+      display: block;
+    }
+    .flash-sale-product {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      min-width: 320px;
+    }
+    .flash-sale-product img {
+      width: 100px;
+      height: 100px;
+      border-radius: var(--radius);
+      object-fit: cover;
+    }
+    .flash-sale-product-info .flash-product-name { font-weight: 600; margin-bottom: 4px; }
+    .flash-sale-product-info .flash-price {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .flash-sale-product-info .flash-price .current { font-size: 1.25rem; font-weight: 700; color: var(--warning); }
+    .flash-sale-product-info .flash-price .original { font-size: 0.875rem; text-decoration: line-through; opacity: 0.5; }
+
+    /* ─── Category Cards ───────────────────────────── */
+    .category-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      text-align: center;
+      transition: all var(--transition);
+      text-decoration: none;
+      color: var(--text);
+    }
+    .category-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-4px);
+      color: var(--primary);
+    }
+    .category-card-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--radius-lg);
+      background: var(--primary-bg);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 16px;
+      transition: all var(--transition);
+    }
+    .category-card:hover .category-card-icon {
+      background: var(--primary);
+      color: #fff;
+    }
+    .category-card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .category-card p {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    /* ─── Features Grid ────────────────────────────── */
+    .feature-card {
+      text-align: center;
+      padding: 32px 24px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      transition: all var(--transition);
+    }
+    .feature-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+    .feature-card-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      font-size: 1.25rem;
+    }
+    .feature-card h3 {
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+    .feature-card p {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* ─── Testimonials ─────────────────────────────── */
+    .testimonial-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      position: relative;
+    }
+    .testimonial-card::before {
+      content: '\201C';
+      font-size: 4rem;
+      color: var(--primary-light);
+      line-height: 1;
+      position: absolute;
+      top: 12px;
+      left: 20px;
+      font-family: Georgia, serif;
+    }
+    .testimonial-text {
+      font-size: 1rem;
+      line-height: 1.7;
+      margin-bottom: 20px;
+      padding-top: 24px;
+      color: var(--text);
+      font-style: italic;
+    }
+    .testimonial-author {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .testimonial-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .testimonial-meta strong {
+      display: block;
+      font-size: 0.9375rem;
+    }
+    .testimonial-meta span {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    /* ─── Newsletter ───────────────────────────────── */
+    .newsletter-section {
+      background: linear-gradient(135deg, var(--primary) 0%, #818cf8 100%);
+      color: #fff;
+      padding: 64px 0;
+      text-align: center;
+    }
+    .newsletter-section h2 {
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+    .newsletter-section p {
+      opacity: 0.9;
+      margin-bottom: 24px;
+      font-size: 1.0625rem;
+    }
+    .newsletter-form-large {
+      display: flex;
+      gap: 12px;
+      max-width: 480px;
+      margin: 0 auto;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .newsletter-form-large input {
+      flex: 1;
+      min-width: 220px;
+      padding: 14px 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+      transition: all var(--transition);
+    }
+    .newsletter-form-large input::placeholder { color: rgba(255,255,255,0.7); }
+    .newsletter-form-large input:focus { border-color: #fff; background: rgba(255,255,255,0.25); }
+    .newsletter-form-large button {
+      padding: 14px 28px;
+      background: #fff;
+      color: var(--primary);
+      border: none;
+      border-radius: var(--radius);
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .newsletter-form-large button:hover { background: #f1f5f9; }
+
+    /* ─── Notification Ticker ──────────────────────── */
+    .notification-ticker {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 998;
+    }
+    .notification-ticker-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-lg);
+      cursor: pointer;
+      position: relative;
+      border: none;
+      transition: all var(--transition);
+    }
+    .notification-ticker-badge:hover { background: var(--primary-dark); transform: scale(1.05); }
+    .notification-ticker-count {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      background: var(--error);
+      color: #fff;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      min-width: 20px;
+      height: 20px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 5px;
+    }
+
+    /* ─── Responsive ───────────────────────────────── */
+    @media (max-width: 768px) {
+      .hero h1 { font-size: 2rem; }
+      .hero p { font-size: 1rem; }
+      .hero { padding: 48px 0; }
+      .section { padding: 40px 0; }
+      .section-header h2 { font-size: 1.5rem; }
+      .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .flash-sale-inner { flex-direction: column; text-align: center; }
+      .countdown { justify-content: center; }
+      .flash-sale-product { min-width: auto; }
+    }
+    @media (max-width: 480px) {
+      .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div id="header-placeholder"></div>
+
+  <!-- Hero Section -->
+  <section class="hero" data-testid="hero-section" aria-label="Hero banner">
+    <div class="hero-content">
+      <h1 data-testid="hero-headline">Shop the Best Deals</h1>
+      <p data-testid="hero-subtitle">Discover premium products at unbeatable prices. Free shipping on orders over $50, hassle-free returns, and 24/7 customer support.</p>
+      <div class="hero-actions">
+        <a href="products.html" class="btn btn-primary" data-testid="hero-shop-now" aria-label="Browse products">Shop Now</a>
+        <a href="#features" class="btn btn-outline" data-testid="hero-learn-more" aria-label="Learn more about our services">Learn More</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Flash Sale Countdown -->
+  <section class="flash-sale" data-testid="flash-sale-section" aria-label="Flash sale">
+    <div class="flash-sale-inner">
+      <div class="flash-sale-info">
+        <h2><span class="flash-icon" aria-hidden="true">&#9889;</span> Flash Sale Ends In</h2>
+        <p>Grab this deal before it's gone!</p>
+        <div class="countdown" data-testid="countdown-timer" role="timer" aria-label="Flash sale countdown">
+          <div class="countdown-block">
+            <span class="num" data-testid="countdown-hours" id="cd-hours">00</span>
+            <span class="label">Hours</span>
+          </div>
+          <div class="countdown-block">
+            <span class="num" data-testid="countdown-minutes" id="cd-minutes">00</span>
+            <span class="label">Minutes</span>
+          </div>
+          <div class="countdown-block">
+            <span class="num" data-testid="countdown-seconds" id="cd-seconds">00</span>
+            <span class="label">Seconds</span>
+          </div>
+        </div>
+      </div>
+      <div class="flash-sale-product" data-testid="flash-sale-product">
+        <img src="https://picsum.photos/seed/speaker1/600/600" alt="Portable Bluetooth Speaker" width="100" height="100" loading="lazy" />
+        <div class="flash-sale-product-info">
+          <div class="flash-product-name" data-testid="flash-product-name">Portable Bluetooth Speaker</div>
+          <div class="flash-price">
+            <span class="current" data-testid="flash-price-current">$59.99</span>
+            <span class="original" data-testid="flash-price-original">$79.99</span>
+          </div>
+          <span class="status-badge" style="background:var(--error-bg);color:var(--error);" data-testid="flash-discount-badge">25% OFF</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Products -->
+  <section class="section" data-testid="featured-products-section" aria-label="Featured products">
+    <div class="container">
+      <div class="section-header">
+        <h2>Featured Products</h2>
+        <p>Hand-picked items just for you</p>
+      </div>
+      <div class="grid grid-4" id="featured-products" data-testid="featured-products-grid">
+        <!-- Rendered by JS -->
+      </div>
+      <div style="text-align:center;margin-top:32px;">
+        <a href="products.html" class="btn btn-outline" data-testid="view-all-products">View All Products</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Categories -->
+  <section class="section section-alt" data-testid="categories-section" aria-label="Shop by category">
+    <div class="container">
+      <div class="section-header">
+        <h2>Shop by Category</h2>
+        <p>Find exactly what you're looking for</p>
+      </div>
+      <div class="grid grid-3" data-testid="categories-grid">
+        <a href="products.html?category=Electronics" class="category-card" data-testid="category-electronics" aria-label="Shop Electronics">
+          <div class="category-card-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          </div>
+          <h3>Electronics</h3>
+          <p>Gadgets & devices</p>
+        </a>
+        <a href="products.html?category=Clothing" class="category-card" data-testid="category-clothing" aria-label="Shop Clothing">
+          <div class="category-card-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.38 3.46L16 2 12 5 8 2 3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+          </div>
+          <h3>Clothing</h3>
+          <p>Fashion & accessories</p>
+        </a>
+        <a href="products.html?category=Books" class="category-card" data-testid="category-books" aria-label="Shop Books">
+          <div class="category-card-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </div>
+          <h3>Books</h3>
+          <p>Knowledge & stories</p>
+        </a>
+        <a href="products.html?category=Home" class="category-card" data-testid="category-home" aria-label="Shop Home">
+          <div class="category-card-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </div>
+          <h3>Home</h3>
+          <p>Decor & essentials</p>
+        </a>
+        <a href="products.html?category=Sports" class="category-card" data-testid="category-sports" aria-label="Shop Sports">
+          <div class="category-card-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15 15 0 0 1 4 10 15 15 0 0 1-4 10 15 15 0 0 1-4-10 15 15 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+          </div>
+          <h3>Sports</h3>
+          <p>Fitness & outdoor</p>
+        </a>
+        <a href="products.html?category=Beauty" class="category-card" data-testid="category-beauty" aria-label="Shop Beauty">
+          <div class="category-card-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h3>Beauty</h3>
+          <p>Skincare & wellness</p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="section" id="features" data-testid="features-section" aria-label="Our features">
+    <div class="container">
+      <div class="section-header">
+        <h2>Why Shop With Us</h2>
+        <p>We go above and beyond for our customers</p>
+      </div>
+      <div class="grid grid-4" data-testid="features-grid">
+        <div class="feature-card" data-testid="feature-free-shipping">
+          <div class="feature-card-icon" style="background:var(--success-bg);color:var(--success);" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+          </div>
+          <h3>Free Shipping</h3>
+          <p>Free delivery on all orders over $50. Fast and reliable shipping worldwide.</p>
+        </div>
+        <div class="feature-card" data-testid="feature-secure-payment">
+          <div class="feature-card-icon" style="background:var(--primary-bg);color:var(--primary);" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h3>Secure Payment</h3>
+          <p>Your payment information is always safe with our encrypted checkout system.</p>
+        </div>
+        <div class="feature-card" data-testid="feature-support">
+          <div class="feature-card-icon" style="background:var(--info-bg);color:var(--info);" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <h3>24/7 Support</h3>
+          <p>Our customer support team is available around the clock to help you.</p>
+        </div>
+        <div class="feature-card" data-testid="feature-easy-returns">
+          <div class="feature-card-icon" style="background:var(--warning-bg);color:var(--warning);" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          </div>
+          <h3>Easy Returns</h3>
+          <p>Not satisfied? Return any item within 30 days for a full refund.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonials -->
+  <section class="section section-alt" data-testid="testimonials-section" aria-label="Customer testimonials">
+    <div class="container">
+      <div class="section-header">
+        <h2>What Our Customers Say</h2>
+        <p>Real reviews from real shoppers</p>
+      </div>
+      <div class="grid grid-4" id="testimonials-grid" data-testid="testimonials-grid">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Newsletter -->
+  <section class="newsletter-section" data-testid="newsletter-section" aria-label="Newsletter signup">
+    <div class="container">
+      <h2>Stay in the Loop</h2>
+      <p>Subscribe to our newsletter and get exclusive deals, new arrivals, and more.</p>
+      <form class="newsletter-form-large" data-testid="newsletter-form-footer" onsubmit="event.preventDefault(); handleNewsletterSubmit(this);" aria-label="Newsletter subscription">
+        <input type="email" placeholder="Enter your email address" data-testid="newsletter-email-footer" aria-label="Email address for newsletter" required />
+        <button type="submit" data-testid="newsletter-submit-footer">Subscribe</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <div id="footer-placeholder"></div>
+
+  <!-- Notification Ticker -->
+  <div class="notification-ticker" data-testid="notification-ticker" aria-label="Notifications">
+    <button class="notification-ticker-badge" data-testid="notification-ticker-btn" aria-label="View notifications" onclick="showToast('You have ' + document.getElementById('notif-count').textContent + ' new notifications', 'info')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span class="notification-ticker-count" data-testid="notification-ticker-count" id="notif-count">0</span>
+    </button>
+  </div>
+
+  <!-- Scripts -->
+  <script src="shared/config.js"></script>
+  <script src="shared/data.js"></script>
+  <script src="shared/auth.js"></script>
+  <script src="shared/cart.js"></script>
+  <script src="shared/utils.js"></script>
+
+  <script>
+    // ═══════════════════════════════════════════════════
+    // HOME PAGE LOGIC
+    // ═══════════════════════════════════════════════════
+
+    // ─── Render Featured Products (first 4) ─────────
+    function renderFeaturedProducts() {
+      const container = document.getElementById('featured-products');
+      if (!container) return;
+
+      const featured = PRODUCTS.slice(0, 4);
+      container.innerHTML = featured.map(product => {
+        const hasDiscount = product.discount > 0;
+        const stockClass = product.stock === 0 ? 'out-of-stock' : product.stock <= 5 ? 'low-stock' : 'in-stock';
+        const stockText = product.stock === 0 ? 'Out of Stock' : product.stock <= 5 ? `Only ${product.stock} left` : 'In Stock';
+
+        return `
+          <div class="card product-card" data-testid="product-card-${product.id}">
+            <div class="product-card-img">
+              ${hasDiscount && CONFIG.PRODUCTS.SHOW_DISCOUNT_BADGES ? `<span class="product-card-badge" data-testid="discount-badge-${product.id}">${product.discount}% OFF</span>` : ''}
+              <div class="product-card-actions">
+                ${CONFIG.PRODUCTS.SHOW_WISHLIST ? `
+                <button data-testid="wishlist-btn-${product.id}" aria-label="Add ${product.name} to wishlist" onclick="this.classList.toggle('wishlisted');showToast(this.classList.contains('wishlisted')?'Added to wishlist':'Removed from wishlist','success')">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>` : ''}
+              </div>
+              ${CONFIG.PRODUCTS.ENABLE_QUICK_VIEW ? `<button class="quick-view-btn" data-testid="quick-view-${product.id}" aria-label="Quick view ${product.name}" onclick="showToast('Quick view: ${product.name}','info')">Quick View</button>` : ''}
+              <a href="product-detail.html?id=${product.id}" aria-label="View ${product.name}">
+                <img src="${product.images[0]}" alt="${product.name}" loading="lazy" width="300" height="300" />
+              </a>
+            </div>
+            <div class="product-card-body">
+              <div class="product-card-brand" data-testid="product-brand-${product.id}">${product.brand}</div>
+              <div class="product-card-name"><a href="product-detail.html?id=${product.id}" data-testid="product-name-${product.id}">${product.name}</a></div>
+              <div class="product-card-rating" data-testid="product-rating-${product.id}">
+                ${renderStars(product.rating)}
+                <span class="count">(${product.reviewCount})</span>
+              </div>
+              ${CONFIG.PRODUCTS.SHOW_PRICES ? `
+              <div class="product-card-price" data-testid="product-price-${product.id}">
+                <span class="current">${formatPrice(product.price * CONFIG.PRODUCTS.PRICE_MULTIPLIER)}</span>
+                ${hasDiscount ? `<span class="original">${formatPrice(product.originalPrice * CONFIG.PRODUCTS.PRICE_MULTIPLIER)}</span>` : ''}
+              </div>` : ''}
+              <div class="stock-status ${stockClass}" data-testid="stock-status-${product.id}">${stockText}</div>
+              ${CONFIG.PRODUCTS.SHOW_ADD_TO_CART ? `
+              <button class="btn btn-primary btn-block btn-sm" data-testid="add-to-cart-${product.id}"
+                ${product.stock === 0 ? 'disabled' : ''}
+                onclick="handleAddToCart(${product.id})"
+                aria-label="Add ${product.name} to cart">
+                ${product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
+              </button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ─── Add to Cart Handler ────────────────────────
+    function handleAddToCart(productId) {
+      const product = PRODUCTS.find(p => p.id === productId);
+      if (!product || product.stock === 0) return;
+      addToCart(product);
+      showToast(`${product.name} added to cart!`, 'success');
+      updateCartBadge();
+      // Update header cart badge
+      const badge = document.querySelector('[data-testid="cart-badge"]');
+      if (badge) {
+        badge.textContent = getCartCount();
+        badge.style.display = '';
+      } else {
+        const cartIcon = document.querySelector('[data-testid="nav-cart"]');
+        if (cartIcon) {
+          const span = document.createElement('span');
+          span.className = 'badge';
+          span.setAttribute('data-testid', 'cart-badge');
+          span.textContent = getCartCount();
+          cartIcon.appendChild(span);
+        }
+      }
+    }
+
+    // ─── Render Testimonials ────────────────────────
+    function renderTestimonials() {
+      const container = document.getElementById('testimonials-grid');
+      if (!container) return;
+
+      container.innerHTML = TESTIMONIALS.map((t, i) => `
+        <div class="testimonial-card" data-testid="testimonial-card-${i}">
+          <p class="testimonial-text" data-testid="testimonial-text-${i}">${t.text}</p>
+          <div class="testimonial-author">
+            <div class="testimonial-avatar" aria-hidden="true">${t.author[0]}</div>
+            <div class="testimonial-meta">
+              <strong data-testid="testimonial-author-${i}">${t.author}</strong>
+              <span data-testid="testimonial-role-${i}">${t.role}</span>
+              <div data-testid="testimonial-rating-${i}">${renderStars(t.rating, 14)}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ─── Flash Sale Countdown Timer ─────────────────
+    function initCountdown() {
+      // Set countdown to end at midnight tonight
+      const now = new Date();
+      const endOfDay = new Date(now);
+      endOfDay.setHours(23, 59, 59, 999);
+
+      function updateCountdown() {
+        const current = new Date();
+        let diff = Math.max(0, Math.floor((endOfDay - current) / 1000));
+
+        const hours = Math.floor(diff / 3600);
+        diff %= 3600;
+        const minutes = Math.floor(diff / 60);
+        const seconds = diff % 60;
+
+        const hEl = document.getElementById('cd-hours');
+        const mEl = document.getElementById('cd-minutes');
+        const sEl = document.getElementById('cd-seconds');
+
+        if (hEl) hEl.textContent = String(hours).padStart(2, '0');
+        if (mEl) mEl.textContent = String(minutes).padStart(2, '0');
+        if (sEl) sEl.textContent = String(seconds).padStart(2, '0');
+      }
+
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+    }
+
+    // ─── Notification Badge Increment ───────────────
+    function initNotificationTicker() {
+      const countEl = document.getElementById('notif-count');
+      if (!countEl) return;
+
+      let count = 0;
+
+      function incrementNotification() {
+        count++;
+        countEl.textContent = count;
+        countEl.style.animation = 'none';
+        // Trigger reflow for re-animation
+        void countEl.offsetWidth;
+        countEl.style.animation = 'notifPop 0.3s ease';
+      }
+
+      // Increment every 8 seconds
+      setInterval(incrementNotification, 8000);
+
+      // Initial increment after 3 seconds
+      setTimeout(incrementNotification, 3000);
+    }
+
+    // Simple pop animation for notification
+    const notifStyle = document.createElement('style');
+    notifStyle.textContent = '@keyframes notifPop { 0% { transform: scale(1); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }';
+    document.head.appendChild(notifStyle);
+
+    // ─── Newsletter Handler ─────────────────────────
+    function handleNewsletterSubmit(form) {
+      const emailInput = form.querySelector('input[type="email"]');
+      if (!emailInput || !emailInput.value.trim()) return;
+
+      if (CONFIG.FORMS.NEWSLETTER_SUBMIT_WORKS) {
+        showToast('Subscribed successfully! Check your inbox for a welcome email.', 'success');
+        emailInput.value = '';
+      } else {
+        showToast('Subscription failed. Please try again later.', 'error');
+      }
+    }
+
+    // ─── Initialize Everything on DOMContentLoaded ──
+    document.addEventListener('DOMContentLoaded', () => {
+      renderFeaturedProducts();
+      renderTestimonials();
+      initCountdown();
+      initNotificationTicker();
+    });
+  </script>
+</body>
+</html>
